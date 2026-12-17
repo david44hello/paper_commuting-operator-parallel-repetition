@@ -2,7 +2,8 @@
 
 **Author:** Dave Goel ([ORCID 0009-0008-7568-1943](https://orcid.org/0009-0008-7568-1943))  
 **Release:** `v1.16` (December 16, 2026)  
-**Zenodo Concept DOI:** [10.5281/zenodo.25314932](https://doi.org/10.5281/zenodo.25314932)
+**Zenodo Concept DOI:** [10.5281/zenodo.25314932](https://doi.org/10.5281/zenodo.25314932)  
+**Hexagon:** [hexagon:2612.03250](https://hexagonmath.org/2612.03250)
 
 This repository contains the frozen manuscript (`v1.16`), public LaTeX source with figures, and Lean 4 formalization companion (`lean/` and `comparator/`) for *Cubic Threshold Concentration Breaks the Fifth-Power Barrier in Commuting-Operator Parallel Repetition*.
 
