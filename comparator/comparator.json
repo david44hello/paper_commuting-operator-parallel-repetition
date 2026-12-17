@@ -1,0 +1,42 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "ParRep",
+  "definition_names": [],
+  "theorem_names": [
+    "ParRep.lem_2_2_combination",
+    "ParRep.lem_2_3_tensor_power",
+    "ParRep.lem_2_3_boosting",
+    "ParRep.sec5_1_hgr_mem_Icc",
+    "ParRep.lem_5_1_poincare",
+    "ParRep.lem_5_1_poincare_any",
+    "ParRep.prop_5_2_1_strict",
+    "ParRep.prop_5_2_2_attained",
+    "ParRep.prop_5_2_2_sharp",
+    "ParRep.prop_5_3_conditioning",
+    "ParRep.lem_6_1_marginal",
+    "ParRep.thm_1_1_zero_value",
+    "ParRep.lem_6_2_sampling",
+    "ParRep.prop_6_3_transfer",
+    "ParRep.thm_1_1_threshold",
+    "ParRep.thm_1_1_all_wins",
+    "ParRep.lem_6_4_connected",
+    "ParRep.lem_6_4_hgr",
+    "ParRep.lem_6_4_kappa",
+    "ParRep.lem_6_4_value",
+    "ParRep.thm_1_2_free",
+    "ParRep.thm_1_2_anchored",
+    "ParRep.thm_1_2_expander",
+    "ParRep.sec7_1_hoeffding",
+    "ParRep.thm_1_3_fixed_completeness",
+    "ParRep.thm_1_3_fixed_soundness",
+    "ParRep.thm_1_3_anchored_completeness",
+    "ParRep.thm_1_3_anchored_soundness",
+    "ParRep.thm_1_3_rounds"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "enable_nanoda": true
+}

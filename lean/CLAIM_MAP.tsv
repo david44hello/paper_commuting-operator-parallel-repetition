@@ -1,0 +1,34 @@
+paper_claim	paper_lines	lean_declaration	scope_class	scope_notes
+Section 5.1, sigma_2 in [0,1]	887	ParRep.sec5_1_hgr_mem_Icc	UNCONDITIONAL	For every probability law on finite X x Y, 0 <= sigma_2 <= 1 (sigma_2 = 0 when no admissible pair exists).
+Lemma 5.1, inequality (5.2)	911-916	ParRep.lem_5_1_poincare	UNCONDITIONAL	Finite laws with sigma_2 < 1; f with values in any complex inner product space. The countable case is not formalized.
+Lemma 5.1, inequality (5.3)	917-921	ParRep.lem_5_1_poincare_any	UNCONDITIONAL	Any function g of y and h of x; finite laws.
+Proposition 5.2(1)	995	ParRep.prop_5_2_1_strict	UNCONDITIONAL	Every connected component H_j of the support of a finite game with |H_j| > 1 has sigma_2(mu_j) < 1; hence kappa_spec < infinity (Theorem 1.1).
+Proposition 5.2(2), finite components; Theorem 1.4(3), finite components	996-1000; 227-230	ParRep.prop_5_2_2_attained; ParRep.prop_5_2_2_sharp	UNCONDITIONAL	Finite laws whose two marginals each have at least two points of positive mass: sigma_2 is attained, and f = (u + v) e gives equality in (5.2). Countable-component sharpness is not formalized.
+Proposition 5.2(3)	1001-1007		NOT-FORMALIZED	Not formalized: the diameter comparison with path-counting constants is used only for the comparison with [Ope26], not in the proofs of the main theorems.
+Theorem 1.1, kappa_spec < infinity	135	ParRep.prop_5_2_1_strict	UNCONDITIONAL	See Proposition 5.2(1).
+Theorem 1.1, threshold bound (6.7)	135-139	ParRep.thm_1_1_threshold	PROVED-GIVEN	Finite games with a Boolean predicate, commuting-operator strategies on complex Hilbert spaces, 0 < delta < 1 - v, k >= 1. Proved given ConditioningBound (the conclusion of Proposition 5.3 for G).
+Theorem 1.1, all-wins bound (6.8)	140-143	ParRep.thm_1_1_all_wins	PROVED-GIVEN	Proved given ConditioningBound (the conclusion of Proposition 5.3 for G).
+Theorem 1.1, the case v = 0	145	ParRep.thm_1_1_zero_value	UNCONDITIONAL	If omega_qc(G) = 0 then Pr[W_k >= 1] = 0 under every strategy for k copies.
+Theorem 1.1, the bound for omega* (Remark 5.4)	147-151		NOT-FORMALIZED	Not formalized: the finite-dimensional tensor-product value omega* is not defined in the Lean files.
+Theorem 1.2(1), free games	156-159	ParRep.thm_1_2_free	PROVED-GIVEN	sigma_2(mu) = 0, kappa_spec <= 2 (= 2 if |supp mu| > 1, = 0 if |supp mu| = 1) proved; the threshold bound proved given ConditioningBound for G.
+Theorem 1.2(2), anchored games	161-164	ParRep.thm_1_2_anchored	PROVED-GIVEN	The value identity, connectedness, sigma_2(mu_perp) = (1 - alpha) sigma_2^full(mu_0) <= 1 - alpha and kappa_spec <= 2/alpha proved; the threshold bound proved given ConditioningBound for the anchored game.
+Theorem 1.2(3), spectral-expander games	166-169	ParRep.thm_1_2_expander	PROVED-GIVEN	kappa_spec <= 2/gamma proved; the threshold bound proved given ConditioningBound for G.
+Section 7.1, Hoeffding's inequality [Hoe63, Theorem 2]	1573; 1610	ParRep.sec7_1_hoeffding	UNCONDITIONAL	For k independent Bernoulli(p) indicators and t <= p, Pr[W_k < t k] <= exp(-2 (p - t)^2 k). Used for the completeness halves of Theorem 1.3.
+Theorem 1.3(1), completeness	185-190	ParRep.thm_1_3_fixed_completeness	UNCONDITIONAL	Proved outright: the tensor-power construction of Lemma 2.3 and Hoeffding's inequality are proved in Lean.
+Theorem 1.3(1), soundness (7.1)	185-191	ParRep.thm_1_3_fixed_soundness	PROVED-GIVEN	Proved given ConditioningBound for G.
+Theorem 1.3(2), completeness (7.2)	194-200	ParRep.thm_1_3_anchored_completeness	UNCONDITIONAL	Proved outright for the 1/2-anchored threshold game.
+Theorem 1.3(2), soundness (7.3)	194-201	ParRep.thm_1_3_anchored_soundness	PROVED-GIVEN	Proved given ConditioningBound for the 1/2-anchored game.
+Theorem 1.3, choice of k(n)	206-209	ParRep.thm_1_3_rounds	UNCONDITIONAL	With d <= 2^L and k = ceil(2162688 Delta^-3 (1 + L) n), both error bounds are at most 2^-n. The reading for verifier families in MIP^co(2,1) is not formalized.
+Theorem 1.3, private verifier coins	205		NOT-FORMALIZED	Not formalized: [0,1]-valued acceptance probabilities; the Lean games have a Boolean predicate.
+Theorem 1.4(1), countable question alphabets	215-218		NOT-FORMALIZED	Not formalized: the Lean games have finite question sets.
+Theorem 1.4(2), [0,1]-valued payoffs	220-225		NOT-FORMALIZED	Not formalized: the Lean games have a Boolean predicate.
+Lemma 2.2	336-401	ParRep.lem_2_2_combination	UNCONDITIONAL	Finite games: sum over support components of lambda_j omega_qc(G_j) <= omega_qc(G), via Hilbert-space tensor products of component strategies.
+Lemma 2.3	407-426	ParRep.lem_2_3_tensor_power; ParRep.lem_2_3_boosting	UNCONDITIONAL	The N-fold tensor-power strategy (independent block laws) and the boosting statement for finite Boolean games; since W_K is an integer, W_K >= qK and W_K >= ceil(qK) are the same event.
+Proposition 5.3	1105-1118	ParRep.prop_5_3_conditioning	PROVED-GIVEN	Proved given ExposureBound, the output of Section 4 (Lemmas 3.2(1), 3.3, the identities of Section 4.1 and Lemma 4.1(2)).
+Lemmas 2.1, 3.1-3.3, 4.1	278-319; 437-875		NOT-FORMALIZED	Not formalized: separable reduction, Bochner L2 resolvent purification, spectral measures and the Douglas lemma are beyond Lean's library. Their output enters Proposition 5.3 as the hypothesis ExposureBound.
+Lemma 6.1	1325-1340	ParRep.lem_6_1_marginal	UNCONDITIONAL	E[I_i] <= omega_qc(G) for every coordinate i of every strategy for k copies.
+Lemma 6.2	1341-1352	ParRep.lem_6_2_sampling	UNCONDITIONAL	Any law of k indicators; 0 < q0 < q < 1, 0 < eps < 1, p_H > 0.
+Proposition 6.3	1354-1364	ParRep.prop_6_3_transfer	UNCONDITIONAL	Boolean games, with hypothesis (6.1) as printed. The Bernoulli-indicator case for [0,1] payoffs is not formalized.
+Lemma 6.4(1)	1425-1430	ParRep.lem_6_4_connected; ParRep.lem_6_4_hgr; ParRep.lem_6_4_kappa	UNCONDITIONAL	Finite base games, 0 < alpha < 1.
+Lemma 6.4(2)	1431-1434	ParRep.lem_6_4_value	UNCONDITIONAL	omega_qc(G_perp) = 1 - (1 - alpha)^2 (1 - omega_qc(G)).
+Proposition 7.1, Remark 7.2	1711-1742		NOT-FORMALIZED	Not formalized: needs the finite-dimensional value omega* and correlated samplers.

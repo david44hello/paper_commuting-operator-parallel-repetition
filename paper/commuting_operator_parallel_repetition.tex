@@ -1,0 +1,1801 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{microtype}
+\raggedbottom
+\usepackage{needspace}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue,hypertexnames=false,
+  pdftitle={Cubic Threshold Concentration Breaks the Fifth-Power Barrier in Commuting-Operator Parallel Repetition},
+  pdfauthor={Dave Goel}]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\title[Cubic Threshold Concentration in Commuting-Operator Games]{Cubic Threshold Concentration Breaks the Fifth-Power Barrier in Commuting-Operator Parallel Repetition}
+
+\author[Dave Goel]{Dave Goel\\[6pt]\normalfont\footnotesize\NoCaseChange{First version: December 14, 2026.\quad This version: December 16, 2026.}}
+\date{}
+
+\begin{document}
+
+\begin{abstract}
+In this paper we prove cubic threshold concentration for parallel repetition of every finite two-player one-round game in the commuting-operator model. When a game has value $v < 1$ and $d$ answer pairs, we show that the probability that the players win at least a $(v + \delta)$-fraction of $k$ repetitions is at most $\exp(-\delta^3 k / [128(1 + 8\kappa_\mu^{\mathrm{spec}})(1 + \log d)])$, where $\kappa_\mu^{\mathrm{spec}}$ is a spectral constant that depends on $\mu$ only through maximal correlation on support components. Earlier commuting-operator threshold bounds are $\mu$-independent with exponent $\delta^5$. Working on arbitrary Hilbert spaces with no finite-tracial closure, we sharpen the exponent to $\delta^3$ for each fixed $\mu$, and we extend the bound to payoffs in $[0, 1]$ and to countable question alphabets that have a uniform component spectral gap. On finite games we derive question-size-independent bounds for free, anchored, and expander games, and we prove cubic-overhead two-sided amplification for $\mathsf{MIP}^{\mathrm{co}}(2, 1)$. To the extent permitted by Lean~4 (Mathlib), these results are formalized in Lean.\footnotemark
+\end{abstract}
+
+\maketitle
+\footnotetext[1]{Theorems~1.1--1.3 are proved in Lean~4 as bounds for finite games with a Boolean predicate, taking as given the output of Section~4 (the purification, transport, and exposure bounds of Lemmas~3.2, 3.3, and~4.1), whose operator theory is not yet in Lean's library; the extensions in Theorem~1.4 to countable question sets and to payoffs in $[0, 1]$ are not formalized. Checked with \texttt{lake comparator} using \texttt{nanoda}~0.4.32. From the Section~4 input, we derive the conditioning estimate of Proposition~5.3 in Lean and use it for the threshold and soundness bounds; the completeness bounds require no further assumptions. Lean source: \url{https://github.com/david44hello/paper_commuting-operator-parallel-repetition/tree/v1.16/lean}}
+\setcounter{footnote}{1}
+
+\section{Introduction and Main Results}
+
+Parallel repetition is the standard way to amplify soundness gaps in multiprover interactive proofs, hardness of approximation, and device-independent quantum protocols. If we repeat a two-player one-round game $k$ times in parallel, we might expect the win probability to drop to its $k$-th power. Yet Alice sees all $k$ of her questions at once and Bob sees all $k$ of his, so they can correlate their answers across rounds and beat the product bound. To prove exponential decay and threshold concentration above the single-game value, we bound how conditioning on a small set of tested rounds biases the remaining untested rounds.
+
+Here a two-player one-round nonlocal game is a tuple $G = (X, Y, A, B, \mu, V)$ where $X$ and $Y$ are nonempty question sets, $A$ and $B$ are nonempty finite answer sets with $d := |A||B| \ge 1$, $\mu$ is a probability distribution on $X \times Y$, and $V : X \times Y \times A \times B \to \{0, 1\}$ (or $[0, 1]$) is a payoff function. In play the referee draws $(x, y) \sim \mu$ and sends $x$ to Alice and $y$ to Bob; once they reply with $(a, b) \in A \times B$, the payoff is $V(x, y, a, b)$.
+
+In the commuting-operator model of quantum correlations, which arises in algebraic quantum field theory and defines the interactive proof class $\mathsf{MIP}^{\mathrm{co}}$, a strategy $\mathcal{S} = (\mathcal{H}, \psi, \{M_{x,a}\}, \{N_{y,b}\})$ consists of an arbitrary complex Hilbert space $\mathcal{H}$, a unit vector $\psi \in \mathcal{H}$, and two families of positive operator-valued measures (POVMs) $\{M_{x,a}\}_{a \in A}$ ($x \in X$) and $\{N_{y,b}\}_{b \in B}$ ($y \in Y$) on $\mathcal{H}$ that satisfy
+\[
+[M_{x,a}, N_{y,b}] = M_{x,a} N_{y,b} - N_{y,b} M_{x,a} = 0 \qquad \text{for all } x \in X,\; y \in Y,\; a \in A,\; b \in B.
+\]
+Its expected payoff is $\omega(G; \mathcal{S}) := \sum_{x,y,a,b} \mu(x, y)\, V(x, y, a, b)\,\langle \psi, M_{x,a} N_{y,b} \psi \rangle$, and we define the commuting-operator value $\omega_{\mathrm{qc}}(G) := \sup_{\mathcal{S}} \omega(G; \mathcal{S})$ as the supremum over all complex Hilbert spaces, unit vectors, and commuting POVMs. In $k$ parallel repetitions $G^{\otimes k}$ the referee draws $(X_1, Y_1), \dots, \allowbreak (X_k, Y_k) \sim \mu^{\otimes k}$ independently, sends $(X_1, \dots, X_k)$ to Alice and $(Y_1, \dots, Y_k)$ to Bob, and receives $(A_1, \dots, A_k) \in A^k$ and $(B_1, \dots, B_k) \in B^k$. Below we write $I_i := V(X_i, Y_i, A_i, B_i)$ and $W_k := \sum_{i=1}^k I_i$ for the coordinate payoffs and total win count.
+
+\begin{figure}[t!]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/fig1_parrep_landscape.pdf}
+\caption{Repetitions $k(\delta)$ per $e^{-1}$ tail factor versus threshold margin $\delta \in (0, 1/2]$ for a uniform $8\times 8$ binary-answer game ($|A|=|B|=2$, value $v = 1/2$, gap $\varepsilon = 1/2$). (a)~Previously known bounds: the distribution-independent commuting-operator fifth-power threshold bound~\cite[(6.7)]{San26} (slope $-5$, with $h = \frac{1}{2}\log 2$ and unoptimized constant $2^{85}$ inherited from~\cite[\S6.2]{San26}), the commuting-operator cubic all-wins bound~\cite[(6.4)--(6.5)]{San26} at $\delta = 1/2$ (diamond), and the finite-dimensional tensor-product bound~\cite[Corollary~5.2]{Ope26b} (slope $-3$, $\kappa_\mu = 32256$). (b)~This paper: Theorems~1.1 and~1.2 give a direct infinite-dimensional cubic threshold bound (slope $-3$, $2176(1+\log 4)\delta^{-3}$ for free/uniform games with $\kappa_\mu^{\mathrm{spec}} = 2$), while general correlated games scale linearly with $\kappa_\mu^{\mathrm{spec}}$.}
+\label{fig:overview}
+\end{figure}
+
+\begin{table}[t!]
+\centering
+\scriptsize
+\renewcommand{\arraystretch}{1.16}
+\begin{tabular}{@{}
+  >{\raggedright\arraybackslash}p{2.60cm}
+  >{\raggedright\arraybackslash}p{1.22cm}
+  >{\raggedright\arraybackslash}p{1.70cm}
+  >{\raggedright\arraybackslash}p{1.65cm}
+  >{\raggedright\arraybackslash}p{1.78cm}
+  >{\raggedright\arraybackslash}p{4.63cm}@{}}
+\toprule
+\textbf{Reference / Result} & \textbf{Model} & \textbf{Bound Type} & \textbf{Exponent} & \textbf{$\mu$-Dependence} & \textbf{Scope and Remarks} \\
+\midrule
+OpenAI~\cite{Ope26a} & $\omega^*$ & All-wins & Exponential & $\mu$-indep. & First exponential bound for arbitrary $\mu$ in $\omega^*$; resolvent purification. \\
+Song~\cite{Son26} & $\omega^*$ & All-wins & $\varepsilon^3$ & $\mu$-indep. & Cubic all-wins decay for finite-dim.\ entangled games. \\
+OpenAI~\cite[Thm.~1.1]{Ope26b} & $\omega^*$ & Threshold & $\delta^5$ & $\mu$-indep. & Universal threshold tail in $\omega^*$. \\
+OpenAI~\cite[Cor.~5.2]{Ope26b} & $\omega^*$ & Threshold & $\delta^3$ & $\kappa_\mu$ & Fixed-$\mu$ cubic threshold in $\omega^*$; denominator $16384(1+\kappa_\mu)(1+\log d)$. \\
+Jain~\cite{Jai26} & $\omega^*$ & All-wins / thresh. & $\varepsilon^3$ / $\delta^5$ & $\mu$-indep. & Conditional relative entropy proof in $\omega^*$. \\
+Sandhu~\cite[Thm.~A]{San26} & $\omega_{\mathrm{qc}}$ & All-wins & $\varepsilon^2$ & $\mu$-indep. & Optimal up to constants on the disjoint-block class. \\
+Sandhu~\cite[(6.4)--(6.5)]{San26} & $\omega_{\mathrm{qc}}$ & All-wins & $\varepsilon^3$ & $\mu$-indep. & Finite Boolean games via finite-tracial closure ($2^{75}$ const.). \\
+Sandhu~\cite[(6.7)]{San26} & $\omega_{\mathrm{qc}}$ & Threshold & $\delta^5$ & $\mu$-indep. & Finite Boolean games via finite-tracial closure ($2^{85}$ const.). \\
+\midrule
+\textbf{Thm.~1.1} (this paper) & $\omega_{\mathrm{qc}}$ (Rem.~5.4: $\omega^*$) & Threshold & $\delta^3$ & $\kappa_\mu^{\mathrm{spec}}$ & Direct infinite-dim.\ proof; $128(1+8\kappa_\mu^{\mathrm{spec}})(1+\log d)$; sharpens~\cite[Cor.~5.2]{Ope26b}. \\
+\textbf{Thm.~1.2} (this paper) & $\omega_{\mathrm{qc}}$ & Threshold & $\delta^3$ & $\kappa_\mu^{\mathrm{spec}} \le 2, 2/\alpha, 2/\gamma$ & Question-size-independent for free, $\alpha$-anchored, and expander games. \\
+\textbf{Thm.~1.3} (this paper) & $\mathsf{MIP}^{\mathrm{co}}$ & Two-sided & $\Delta^3$ & None (pt.~2); $\kappa_\mu^{\mathrm{spec}}$ (pt.~1) & Polynomial-time $O(\Delta^{-3}(1+L)n)$ (vs.\ $\Delta^{-5}$); handles private coins. \\
+\textbf{Thm.~1.4} (this paper) & $\omega_{\mathrm{qc}}$ & Threshold & $\delta^3$ & $\kappa_\mu^{\mathrm{spec}}$ & Countable $X,Y$ ($\sup\sigma_2 < 1$) and $[0,1]$ payoffs (same constant). \\
+\bottomrule
+\end{tabular}
+\vspace{4pt}
+\caption{Comparison of prior parallel repetition bounds in the tensor-product ($\omega^*$) and commuting-operator ($\omega_{\mathrm{qc}}$) models with Theorems~1.1--1.4 of this paper.}
+\label{tab:summary}
+\end{table}
+
+\subsection{Background and prior work}
+
+Under classical shared randomness Raz~\cite{Raz98} proved exponential decay of $\omega(G^{\otimes k})$ whenever $\omega(G) < 1$. Holenstein~\cite{Hol09} simplified the proof by correlated sampling, and Rao~\cite{Rao11} proved threshold concentration above $\omega(G)$ with tighter rates for projection games.
+
+For the tensor-product model $\omega^*$ early results covered XOR \cite{CSUU08}, unique \cite{KRT10}, projection \cite{DSV15}, and free games \cite{JPY14, CS15}; later works proved polynomial decay in general~\cite{Yue16} and exponential decay for anchored games~\cite{BVY22}. In 2026 four works proved general exponential and threshold repetition for $\omega^*$. OpenAI~\cite{Ope26a} introduced resolvent purification and proved the first exponential bound for arbitrary $\mu$, and Song~\cite{Son26} proved the cubic ($\varepsilon^3$) all-wins bound. OpenAI~\cite{Ope26b} paired resolvent purification with fixed-order mixed exposure telescopes and tested-set transfer, which gave $\mu$-independent fifth-power threshold bounds via Song's conditioning estimate~\cite[Theorem~1.1]{Ope26b} and fixed-distribution cubic threshold bounds~\cite[Corollary~5.2]{Ope26b}. Jain~\cite{Jai26} gave another proof via conditional relative entropy for cubic all-wins and fifth-power threshold decay.
+
+In the commuting-operator model $\omega_{\mathrm{qc}}$ these finite-dimensional methods face a structural barrier. Since $\omega^*(G_{\mathrm{SEP}}) \le 1/2 < 1 = \omega_{\mathrm{qc}}(G_{\mathrm{SEP}})$ by the $\mathrm{MIP}^* = \mathrm{RE}$ separation~\cite[Theorem~12.10]{JNVWY20}, we cannot approximate general commuting-operator correlations by finite-dimensional tensor-product strategies. Proofs for $\omega^*$ rely on bipartite factorizations $\mathcal{H}_A \otimes \mathcal{H}_B$, partial traces, finite-dimensional Uhlmann purifications, or correlated samplers on finite-dimensional resource states, yet none of these tools is available when we work on arbitrary commuting von Neumann algebras $\mathcal{M}_A, \mathcal{M}_B \subseteq \mathcal{B}(\mathcal{H})$ with $\mathcal{M}_B \subseteq \mathcal{M}_A'$.
+
+Prior commuting-operator results go in two directions. On structured families Wu and Peng \cite[Theorem~3 and Corollary~4]{WP26} treat multiplayer consistency lifts of affine-hull-inconsistent games and ternary Latin games for three players. On disjoint-block and projection games with $\varepsilon = 1 - \omega_{\mathrm{qc}}(G) > 0$ Sandhu~\cite[Theorem~A]{San26} proves $\omega_{\mathrm{qc}}(G^{\otimes k}) \le \exp(-2^{-75}\varepsilon^2 k)$, which is optimal up to constants on the disjoint-block class. For general finite Boolean commuting-operator games Sandhu~\cite[\S\S6.2--6.3]{San26} uses finite-tracial reduction and Lin's finite-table closure to establish the $\mu$-independent cubic all-wins bound
+\[
+\omega_{\mathrm{qc}}(G^{\otimes k}) \le \exp\!\left(-\frac{2^{-75}\varepsilon^3 k}{\varepsilon + h}\right),
+\qquad h \le \frac{1}{2}\log\min(|A|, |B|),
+\]
+and the $\mu$-independent fifth-power upper-tail threshold bound~\cite[(6.7)]{San26}, which for identical copies is
+\[
+\Pr\bigl[W_k \ge \lceil (v + \delta) k \rceil\bigr]
+\le \exp\!\left(-\frac{2^{-85}\delta^5 k}{\varepsilon^2(\varepsilon + h)}\right).
+\]
+For deterministic-predicate verifiers in $\mathsf{MIP}^{\mathrm{co}}(2, 1)$ with gap $\Delta = c - s$ we can already combine~\cite[(6.7)]{San26} with Hoeffding's inequality to obtain polynomial-time two-sided error amplification with $O(2^{90}\Delta^{-5}(1 + L)n)$ repetitions. At fixed $\varepsilon$, however, the bound~\cite[(6.7)]{San26} is still fifth-power in $\delta$, relies on finite-tracial closure, and covers only finite Boolean games.
+
+In this paper we give an infinite-dimensional operator-algebraic proof that uses no finite-dimensional approximation, finite-tracial closure, or correlated samplers (Figure~\ref{fig:overview} and Table~\ref{tab:summary}). Here we trade $\mu$-independence for the cubic $\delta^3$ exponent controlled by a single maximal-correlation constant $\kappa_\mu^{\mathrm{spec}}$, where every explicit constant is modest. From this bound we derive question-size-independent cubic rates for free, anchored, and expander games, we improve $\mathsf{MIP}^{\mathrm{co}}(2, 1)$ two-sided amplification from $O(\Delta^{-5})$ to $O(\Delta^{-3})$ (which also covers private-coin verifiers), and we extend it to countable question sets and $[0, 1]$-valued payoffs.
+
+\subsection{Support components and maximal correlation}
+
+For the support of $\mu$ we write $H := \{(x, y) \in X \times Y : \mu(x, y) > 0\}$, which we view as a graph where distinct pairs $(x, y)$ and $(x', y')$ are adjacent whenever $x = x'$ or $y = y'$. Here we let $\{H_j\}_{j \in \mathcal{J}}$ be its connected components (which are finite when $X, Y$ are finite and at most countable when $X, Y$ are countable), with masses $\lambda_j := \mu(H_j) > 0$, conditional laws $\mu_j := \mu(\cdot \mid H_j)$, marginal supports $X_j := \{x \in X : \exists y,\,(x,y) \in H_j\}$ and $Y_j := \{y \in Y : \exists x,\,(x,y) \in H_j\}$, and marginals $\mu_{j,X}, \mu_{j,Y}$. On each component $H_j$ the Hirschfeld--Gebelein--R\'enyi (HGR) maximal correlation~\cite{Ren59} is
+\[
+\begin{aligned}
+\sigma_2(\mu_j) := \sup\Bigl\{\mathbb{E}_{\mu_j}\bigl[g(X) h(Y)\bigr] :\; & g \in L^2(\mu_{j,X}; \mathbb{R}),\; h \in L^2(\mu_{j,Y}; \mathbb{R}),\\
+& \mathbb{E}_{\mu_j}[g] = \mathbb{E}_{\mu_j}[h] = 0,\; \mathbb{E}_{\mu_j}[g^2] = \mathbb{E}_{\mu_j}[h^2] = 1\Bigr\},
+\end{aligned}
+\]
+where we set $\sigma_2(\mu_j) := 0$ whenever $L^2_0(\mu_{j,X}; \mathbb{R}) = \{0\}$ or $L^2_0(\mu_{j,Y}; \mathbb{R}) = \{0\}$, which covers every singleton $|H_j| = 1$. Next we write $\sigma_2^{\mathrm{full}}(\mu) \in [0, 1]$ for the HGR maximal correlation of $\mu$ on $X \times Y$. It is $1$ whenever $H$ has at least two components, yet by Proposition~5.2(1) every finite connected component satisfies $\sigma_2(\mu_j) < 1$. We then define the spectral constant of $\mu$ by
+\[
+\kappa_\mu^{\mathrm{spec}} := \sup_{\substack{j \in \mathcal{J} \\ |H_j| > 1}} \frac{2}{1 - \sigma_2(\mu_j)},
+\]
+with $2/(1 - 1) := +\infty$ and $\kappa_\mu^{\mathrm{spec}} := 0$ when every component is a singleton.
+
+\subsection{Main theorems}
+
+All logarithms throughout the paper are natural ($\log = \ln$).
+
+\begin{theorem}[Cubic threshold concentration]
+Let $G = (X, Y, A, B, \mu, V)$ be a finite two-player one-round nonlocal game with Boolean acceptance predicate $V$, answer alphabet product $d = |A||B|$, and commuting-operator value $v = \omega_{\mathrm{qc}}(G) < 1$. Then $\kappa_\mu^{\mathrm{spec}} < \infty$. For every $0 < \delta < 1 - v$, every integer $k \ge 1$, and every commuting-operator strategy for $G^{\otimes k}$ on an arbitrary complex Hilbert space,
+\[
+\Pr\bigl[W_k \ge \lceil (v + \delta) k \rceil\bigr] \le \exp\!\left(-\frac{\delta^3 k}{128\,(1 + 8\kappa_\mu^{\mathrm{spec}})\,(1 + \log d)}\right).
+\]
+Taking $\delta \uparrow 1 - v$ yields the all-wins bound
+\[
+\omega_{\mathrm{qc}}(G^{\otimes k}) \le \exp\!\left(-\frac{(1 - v)^3 k}{128\,(1 + 8\kappa_\mu^{\mathrm{spec}})\,(1 + \log d)}\right) \qquad (k \ge 1),
+\]
+and if $v = 0$, then $\Pr[W_k \ge 1] = 0$ for every $k \ge 1$.
+\end{theorem}
+
+For a base game $G_0 = (X_0, Y_0, A, B, \allowbreak \mu_0, V_0)$ and $\alpha \in (0, 1)$, we recall the $\alpha$-anchored game $G_\perp = (X_\perp, Y_\perp, A, B, \allowbreak \mu_\perp, V_\perp)$ of~\cite{BVY22}: we adjoin a symbol $\perp$ to $X_0$ and $Y_0$, draw $(x_0, y_0) \sim \mu_0$ with independent $\mathrm{Bernoulli}(\alpha)$ bits $b_A, b_B$, replace $x_0$ by $\perp$ when $b_A = 1$ and $y_0$ by $\perp$ when $b_B = 1$, and accept automatically whenever either player receives $\perp$ (and apply $V_0$ otherwise).
+
+\begin{theorem}[Free, anchored, and expander games]
+Let $G = (X, Y, A, B, \mu, V)$ be a finite two-player one-round Boolean game with $d = |A||B|$ and $v = \omega_{\mathrm{qc}}(G) < 1$.
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+\item \emph{(Free games)} If $\mu = \mu_X \times \mu_Y$ is a product distribution, then $\sigma_2(\mu) = 0$ and $\kappa_\mu^{\mathrm{spec}} \le 2$. For every $0 < \delta < 1 - v$, $k \ge 1$, and commuting-operator strategy for $G^{\otimes k}$,
+\[
+\Pr\bigl[W_k \ge \lceil (v + \delta) k \rceil\bigr] \le \exp\!\left(-\frac{\delta^3 k}{2176\,(1 + \log d)}\right).
+\]
+\item \emph{($\alpha$-Anchored games)} For any finite base game $G_0$ with $\omega_{\mathrm{qc}}(G_0) < 1$ and any $\alpha \in (0, 1)$, the $\alpha$-anchored game $G_\perp$ has value $v_\perp := \omega_{\mathrm{qc}}(G_\perp) = 1 - (1 - \alpha)^2(1 - \omega_{\mathrm{qc}}(G_0)) < 1$, connected support, $\sigma_2(\mu_\perp) = (1 - \alpha)\sigma_2^{\mathrm{full}}(\mu_0) \le 1 - \alpha$, and $\kappa_{\mu_\perp}^{\mathrm{spec}} \le 2/\alpha$. For every $0 < \delta < 1 - v_\perp$, $k \ge 1$, and commuting-operator strategy for $G_\perp^{\otimes k}$,
+\[
+\Pr\bigl[W_k \ge \lceil (v_\perp + \delta) k \rceil\bigr] \le \exp\!\left(-\frac{\alpha\,\delta^3 k}{2176\,(1 + \log d)}\right).
+\]
+\item \emph{(Spectral-expander games)} If every non-singleton component $H_j$ of $\operatorname{supp}(\mu)$ satisfies $\sigma_2(\mu_j) \le 1 - \gamma$ for some $\gamma \in (0, 1]$, then $\kappa_\mu^{\mathrm{spec}} \le 2/\gamma$. For every $0 < \delta < 1 - v$, $k \ge 1$, and commuting-operator strategy for $G^{\otimes k}$,
+\[
+\Pr\bigl[W_k \ge \lceil (v + \delta) k \rceil\bigr] \le \exp\!\left(-\frac{\gamma\,\delta^3 k}{2176\,(1 + \log d)}\right).
+\]
+\end{enumerate}
+\end{theorem}
+
+\noindent\emph{Comparison with prior bounds.} If we run the same proof in the finite-dimensional tensor-product model (Remark~5.4), we obtain Theorem~1.1 with $v = \omega^*(G)$. By Proposition~5.2(3) we have $\kappa_\mu^{\mathrm{spec}} \le \frac{1}{4}\kappa_\mu$, so our denominator strictly improves the fixed-distribution denominator $16384(1 + \kappa_\mu)(1 + \log d)$ of~\cite[Corollary~5.2]{Ope26b} everywhere (unboundedly on uniform $[n]\times[n]$, where $1 - \sigma_2 = 1$ but $\kappa_\mu = 8n^2(n^2-1)$). Universal $\mu$-independent $\omega^*$ bounds remain known at $\delta^5$~\cite[Theorem~1.1]{Ope26b} and cubic $\varepsilon^3$ all-wins~\cite{Son26,Jai26}. For connected two-player games the $1$-connection graph $H_G$ of~\cite[Definitions~2 and~4]{DHVY17} satisfies $2\lambda_2(L_{H_G}) = 1 - \sigma_2(\mu)$, so in Theorem~1.2(3) we improve the $\lambda^{-2}$ and $\varepsilon^5$ rates of~\cite[Theorem~6]{DHVY17} to linear $\gamma^{-1}$ and cubic $\delta^3$ in $\omega_{\mathrm{qc}}$, and in Theorem~1.2(2) we lift anchoring~\cite{BVY22} to arbitrary Hilbert spaces.
+
+\begin{theorem}[Two-sided exponential error amplification for fixed games and $\mathsf{MIP}^{\mathrm{co}}(2, 1)$]
+Let $G = (X, Y, A, B, \mu, V)$ be a finite two-player one-round Boolean game with $d = |A||B|$, and let $0 \le s < c \le 1$ with $\Delta := c - s > 0$.
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+\item \emph{(Unanchored fixed-game amplification)} Set $t := (c + s)/2$, and let $\Gamma_k$ run $k$ independent copies of $G$ in parallel, accepting if and only if $W_k \ge \lceil t k \rceil$. Then
+\[
+\omega_{\mathrm{qc}}(G) \ge c \implies \omega_{\mathrm{qc}}(\Gamma_k) \ge 1 - \exp\!\left(-\frac{\Delta^2 k}{8}\right),
+\]
+\[
+\omega_{\mathrm{qc}}(G) \le s \implies \omega_{\mathrm{qc}}(\Gamma_k) \le \exp\!\left(-\frac{\Delta^3 k}{1024\,(1 + 8\kappa_\mu^{\mathrm{spec}})\,(1 + \log d)}\right).
+\]
+\item \emph{(Distribution-independent amplification for $\mathsf{MIP}^{\mathrm{co}}(2, 1)$)} Let $G_{1/2}$ be the $(1/2)$-anchored game, set $t_\perp := 1 - \frac{2 - c - s}{8}$, and let $\Gamma_{k, 1/2}$ accept $k$ parallel copies of $G_{1/2}$ if and only if $W_k \ge \lceil t_\perp k \rceil$. Then
+\[
+\omega_{\mathrm{qc}}(G) \ge c \implies \omega_{\mathrm{qc}}(\Gamma_{k, 1/2}) \ge 1 - \exp\!\left(-\frac{\Delta^2 k}{128}\right),
+\]
+\[
+\omega_{\mathrm{qc}}(G) \le s \implies \omega_{\mathrm{qc}}(\Gamma_{k, 1/2}) \le \exp\!\left(-\frac{\Delta^3 k}{2162688\,(1 + \log d)}\right).
+\]
+\end{enumerate}
+\end{theorem}
+
+\noindent\emph{Private coins and verifier families.} The same bounds hold when the verifier uses private coins per round, where the conditional acceptance probability $V(x, y, a, b)$ is in $[0, 1]$. For any polynomial-time verifier family in $\mathsf{MIP}^{\mathrm{co}}(2, 1)[c(n), s(n)]$ with rational thresholds satisfying $\Delta(n) \ge 1/\mathrm{poly}(n)$ and answer bit-length $L(n) = \mathrm{poly}(n)$ ($d(n) \le 2^{L(n)}$), we set $k(n) := \lceil 2162688\,\Delta(n)^{-3}(1 + L(n))\, n \rceil = \mathrm{poly}(n)$ so that we drive both errors to at most $2^{-n}$ with two provers, one round, classical messages, and polynomial answer length. In this way we sharpen the $O(\Delta^{-5}(1+L)n)$ overhead from~\cite[(6.7)]{San26} to $O(\Delta^{-3}(1+L)n)$ and we handle randomized verifiers as well.
+
+\begin{theorem}[Countable questions, {$[0, 1]$} payoffs, and Poincar\'e sharpness]
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+\item \emph{(Countable question alphabets)} Theorem~1.1 holds unchanged when $X$ and $Y$ are countably infinite, $A$ and $B$ are finite, and $\mu$ is any discrete distribution on $X \times Y$ obeying $\sup_{j : |H_j| > 1} \sigma_2(\mu_j) < 1$ (so $\kappa_\mu^{\mathrm{spec}} < \infty$).
+\item \emph{($[0, 1]$-Valued payoffs)} Let $V : X \times Y \times A \times B \to [0, 1]$ be any payoff function on a finite game, or on a countable game with $\kappa_\mu^{\mathrm{spec}} < \infty$, with $v = \omega_{\mathrm{qc}}(G) < 1$. For every $0 < \delta < 1 - v$, $k \ge 1$, and commuting-operator strategy for $G^{\otimes k}$, the total real payoff $S_k := \sum_{i=1}^k V(X_i, Y_i, A_i, B_i)$ satisfies
+\[
+\Pr\bigl[S_k \ge (v + \delta) k\bigr] \le \exp\!\left(-\frac{\delta^3 k}{128\,(1 + 8\kappa_\mu^{\mathrm{spec}})\,(1 + \log d)}\right).
+\]
+\item \emph{(Exact sharpness of the two-projections Poincar\'e constant)} Fix a nonzero separable complex Hilbert space $\widetilde{\mathcal{H}}$ and a component $(H_j, \mu_j)$ with $|X_j| \ge 2$, $|Y_j| \ge 2$, and $\sigma_2(\mu_j) < 1$. Over $L^2(H_j, \mu_j; \widetilde{\mathcal{H}})$, the constant $(1 - \sigma_2(\mu_j))^{-1}$ in Lemma~5.1 is exact as a supremum; on every such finite component it is attained by $f(x, y) = (u_2(x) + v_2(y))\,e_0$, where $e_0 \in \widetilde{\mathcal{H}}$ is a unit vector and $(u_2, v_2)$ attains $\sigma_2(\mu_j)$. If instead $\sigma_2(\mu_j) = 1$ (which can happen only on a countable component), no finite Poincar\'e constant exists.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Proof overview}
+
+Our proof uses the tested-set contradiction scheme of~\cite{Rao11,Ope26b}. Suppose a strategy wins at least a $(v + \delta)$-fraction of $k$ rounds with probability greater than $e^{-ck}$. Then we find a small tested set $C \subset [k]$ whose information cost $\tau(C)$ is small while the average untested win rate is still above $v + \delta/4$ (Section~6.1). In Proposition~5.3 we bound the conditioning error by $O(\sqrt{\kappa_\mu^{\mathrm{spec}}\tau})$. To keep that error below $\delta/4$ we pick $\tau_0 \asymp \delta^2 / \kappa_\mu^{\mathrm{spec}}$, and by the tested-set transfer (Proposition~6.3) we deduce exponential decay at rate $\delta \tau_0 / (1 + \log d) \asymp \delta^3 / [\kappa_\mu^{\mathrm{spec}}(1 + \log d)]$. That choice is where the cubic exponent $\delta^3$ comes from.
+
+Here we work on arbitrary Type~I, II, and~III commuting von Neumann algebras without partial traces, Uhlmann purifications, or finite-tracial closure. Since $\mathcal{H}$ need not be separable and the component family can be countable, we restrict to a separable cyclic subspace and glue component strategies via von Neumann's pointed tensor products (Section~2). A bounded pseudoinverse $T^{-1/2}$ need not exist here ($0$ may lie in $\sigma_{\mathrm{ess}}(T)$), so instead we purify commuting effects via the Bochner-integral resolvent map $F_T h(s) = T(T + sI)^{-1}h$, whose squared norm is $\langle h, Th\rangle$ even when $0 \in \sigma_{\mathrm{ess}}(T)$. We also prove an $\varepsilon$-regularized Fatou operator-Jensen bound in Section~3 and lift answer POVMs by Douglas's factorization lemma.
+
+Along a mixed flag $\Omega_j = (X_C, Y_C, X_{\le j}, Y_{>j})$ we reveal Alice's prefix and Bob's suffix, so that the one-step purification exposure telescopes to $2p\tau$ (Section~4). We do not transport states along paths or use correlated samplers, which we show cannot work for $C_{qa}$ resources in Proposition~7.1. Instead we average the conditioned purifications in one fixed Hilbert space over each component $H_j$. By the Pythagorean norm identity we cancel quadratic norm drift, and by Lemma~5.1 we bound the variance by $\kappa_\mu^{\mathrm{spec}}\tau$ (Section~5). In the main body we prove our core operator, Poincar\'e, conditioning, threshold, and obstruction results, while we place the remaining operator and probabilistic checks in Appendices~\ref{app:foundations}--\ref{app:amplification-extensions}.
+
+\section{Preliminaries: Cyclic Reduction and Component Tensor Products}
+
+\subsection{Nonlocal games and commuting-operator strategies}
+
+Here we keep the game notation $G = (X, Y, A, B, \mu, V)$ from Section~1, where $\mu_X(x) := \sum_{y \in Y} \mu(x, y)$ and $\mu_Y(y) := \sum_{x \in X} \mu(x, y)$ are the marginals of $\mu$. For any commuting-operator strategy $\mathcal{S} = (\mathcal{H}, \psi, \{M_{x,a}\}, \{N_{y,b}\})$ on an arbitrary (possibly non-separable) Hilbert space $\mathcal{H}$, since $M_{x,a} N_{y,b} = M_{x,a}^{1/2} N_{y,b} M_{x,a}^{1/2} \succeq 0$, we have a valid joint law on $A \times B$. By GNS purification we can realize any commuting-operator state on commuting $C^*$-algebras by a unit vector $\psi$ with no attainment or tensor-product assumption.
+
+\subsection{Cyclic separable reduction}
+
+Since our resolvent purifications live in Bochner $L^2$-spaces over $(0, \infty)$, we restrict to the separable cyclic subspace generated by the POVMs so that we have Bochner measurability and tensor-product identifications even when $\mathcal{H}$ is not separable.
+
+\begin{lemma}[Cyclic separable reduction]
+Let $G = (X, Y, A, B, \mu, V)$ have finite or countable question sets $X, Y$ and finite answer sets $A, B$, and fix a commuting-operator strategy $\mathcal{S} = (\mathcal{H}, \psi, \{M_{x,a}\}, \{N_{y,b}\})$ for $k$ repetitions of $G$. Then there exist a separable closed subspace $\mathcal{H}_0 \subseteq \mathcal{H}$ containing $\psi$ and commuting von Neumann algebras $\mathcal{M}_A^0, \mathcal{M}_B^0 \subseteq \mathcal{B}(\mathcal{H}_0)$ with $\mathcal{M}_B^0 \subseteq (\mathcal{M}_A^0)'$ such that $\mathcal{H}_0$ reduces every $M_{x,a}$ and $N_{y,b}$, and the restrictions $M_{x,a}^0 := M_{x,a}|_{\mathcal{H}_0} \in \mathcal{M}_A^0$, $N_{y,b}^0 := N_{y,b}|_{\mathcal{H}_0} \in \mathcal{M}_B^0$ satisfy
+\[
+\langle \psi, M_{x,a}^0 N_{y,b}^0 \psi \rangle_{\mathcal{H}_0} = \langle \psi, M_{x,a} N_{y,b} \psi \rangle_{\mathcal{H}}
+\qquad \text{for all } x \in X^k,\; y \in Y^k,\; a \in A^k,\; b \in B^k.
+\]
+\end{lemma}
+
+\subsection{Support-component decomposition and tensor-product combination}
+
+Here we keep the support components $\{H_j\}_{j \in \mathcal{J}}$, $\lambda_j = \mu(H_j)$, and $\mu_j = \mu(\cdot \mid H_j)$ from Section~1.2, and we write $G_j := (X, Y, A, B, \mu_j, V)$ with value $v_j := \omega_{\mathrm{qc}}(G_j)$. Since pairs that share $x$ or $y$ are adjacent in $H$, each positive-marginal $x \in X$ (respectively $y \in Y$) belongs to a unique component $j_A(x)$ (respectively $j_B(y)$), and $(x, y) \in H_j$ implies $j_A(x) = j_B(y) = j$.
+
+\begin{lemma}[Component combination via pointed tensor products]
+For every finite or countable-question game $G = (X, Y, A, B, \mu, V)$ with support components $\{H_j\}_{j \in \mathcal{J}}$,
+\[
+\sum_{j \in \mathcal{J}} \lambda_j \omega_{\mathrm{qc}}(G_j) \le \omega_{\mathrm{qc}}(G).
+\]
+\end{lemma}
+
+\subsection{Tensor-power boosting across repetition lengths}
+
+The tested-set transfer in Proposition~6.3 first gives exponential decay for large $k \ge k_0$, and by $N$-fold Hilbert-space tensor-power boosting we upgrade any asymptotic bound to every $k \ge 1$.
+
+\begin{lemma}[$N$-fold tensor-power boosting in $\omega_{\mathrm{qc}}$]
+Let $G = (X, Y, A, B, \mu, V)$ have finite or countable $X, Y$ and finite $A, B$, and fix $q \in (0, 1)$ and $c > 0$. Suppose there exists $k_0 \ge 1$ such that every integer $m \ge k_0$ and every commuting-operator strategy for $G^{\otimes m}$ satisfies $\Pr[W_m \ge \lceil q m \rceil] \le e^{-c m}$ (with $I_i = V(X_i, Y_i, A_i, B_i)$ for $V \in \{0, 1\}$, or conditionally independent $I_i \sim \operatorname{Bernoulli}(V(X_i, Y_i, A_i, B_i))$ for $V \in [0, 1]$). Then the exact same inequality holds for every integer $k \ge 1$ and every commuting-operator strategy for $G^{\otimes k}$ (and likewise for $\Pr[W_m \ge q m]$).
+\end{lemma}
+
+Proofs of Lemmas~2.1--2.3 are given in Appendix~\ref{app:foundations}.
+
+\section{Resolvent Purification and Douglas-Lemma Commuting Transport}
+
+Throughout this section we take a separable complex Hilbert space $\mathcal{H}_0$ and commuting von Neumann algebras $\mathcal{M}_A^0, \mathcal{M}_B^0 \subseteq \mathcal{B}(\mathcal{H}_0)$ with $\mathcal{M}_B^0 \subseteq (\mathcal{M}_A^0)'$. An effect on $\mathcal{H}_0$ is a self-adjoint operator $0 \preceq T \preceq I_{\mathcal{H}_0}$, and we set $f(t) := t \log t$ for $t > 0$ with $f(0) := 0$.
+
+For any effect $T$ the identity $\int_0^\infty t^2 (t + s)^{-2}\,ds = t$ motivates the resolvent purification map $F_T : \mathcal{H}_0 \to L^2((0, \infty), ds; \mathcal{H}_0)$ that we define by
+\[
+(F_T h)(s) := T(T + s I_{\mathcal{H}_0})^{-1} h \qquad (h \in \mathcal{H}_0,\; s > 0).
+\]
+Since $T + s I_{\mathcal{H}_0} \succeq s I_{\mathcal{H}_0}$ for all $s > 0$, the inverse $(T + s I_{\mathcal{H}_0})^{-1}$ is bounded with norm at most $s^{-1}$. Thus $F_T h$ is continuous and Bochner measurable on $(0, \infty)$, and we need no invertibility assumption on $T$.
+
+\subsection{Resolvent purification and \texorpdfstring{$\varepsilon$}{epsilon}-regularized Fatou operator-Jensen inequality}
+
+In finite dimensions we can restrict to the support of an average effect $B = \sum_j q_j A_j$ (see Lemma~3.1(2)), where $B$ is invertible, which lifts~\cite[Lemma~3.1]{Ope26b} and its operator-Bregman roots~\cite{Pet07,Kim14}. On an infinite-dimensional Hilbert space, $0$ can still lie in the essential spectrum $\sigma_{\mathrm{ess}}(B)$ even after we restrict to $\overline{\operatorname{ran}(B)}$. When we shift each effect by $\varepsilon I$ and pass to $\varepsilon \downarrow 0^+$ via Fatou's lemma, we drop all finite-dimensionality and invertibility hypotheses and we handle countable ensembles at once.
+
+\begin{lemma}[Resolvent purification and Fatou operator-Jensen inequality]
+Let $\mathcal{H}_0$ be a separable complex Hilbert space.
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+\item For every effect $T$ on $\mathcal{H}_0$, the operator $F_T : \mathcal{H}_0 \to L^2((0, \infty), ds; \mathcal{H}_0)$ is a bounded linear contraction satisfying $F_T^* F_T = T$.
+\item Let $\{A_j\}_{j \in \mathcal{I}}$ be a finite or countably infinite family of effects on $\mathcal{H}_0$, let $q_j > 0$ satisfy $\sum_{j \in \mathcal{I}} q_j = 1$, and set $B := \sum_{j \in \mathcal{I}} q_j A_j$. Then $\sum_{j \in \mathcal{I}} q_j f(A_j)$ converges absolutely in operator norm and
+\[
+\sum_{j \in \mathcal{I}} q_j (F_{A_j} - F_B)^* (F_{A_j} - F_B) \;\preceq\; \sum_{j \in \mathcal{I}} q_j f(A_j) - f(B),
+\]
+where the left-hand series converges absolutely in operator norm and yields $\sum_{j \in \mathcal{I}} q_j \|(F_{A_j} - F_B) h\|^2 \le \langle h, (\sum_{j \in \mathcal{I}} q_j f(A_j) - f(B)) h \rangle$ for every $h \in \mathcal{H}_0$.
+\end{enumerate}
+\end{lemma}
+
+We prove Lemma~3.1 in Appendix~\ref{app:foundations}.
+
+\subsection{Joint commuting purification without bipartite tensor factorization}
+
+By placing Alice's and Bob's resolvent registers symmetrically around $\mathcal{H}_0$, we avoid any bipartite factorization of $\mathcal{H}_0$. We put $\widetilde{\mathcal{H}} := L^2(\mathbb{R}_+)_A \otimes \mathcal{H}_0 \otimes L^2(\mathbb{R}_+)_B$, identifying $L^2((0, \infty), ds; \mathcal{H}_0) \cong L^2(\mathbb{R}_+)_A \otimes \mathcal{H}_0$ and $L^2((0, \infty), dt; \mathcal{H}_0) \cong \mathcal{H}_0 \otimes L^2(\mathbb{R}_+)_B$, with purification maps $\widehat{F}_T^A : \mathcal{H}_0 \to L^2(\mathbb{R}_+)_A \otimes \mathcal{H}_0$ and $\widehat{F}_S^B : \mathcal{H}_0 \to \mathcal{H}_0 \otimes L^2(\mathbb{R}_+)_B$.
+
+\begin{lemma}[Joint commuting purification]
+For every pair of commuting effects $T \in \mathcal{M}_A^0$ and $S \in \mathcal{M}_B^0$, the operator $\mathbf{F}_{T, S} : \mathcal{H}_0 \to \widetilde{\mathcal{H}}$ defined by
+\[
+\mathbf{F}_{T, S} := (\widehat{F}_T^A \otimes I_{L^2_B}) \widehat{F}_S^B = (I_{L^2_A} \otimes \widehat{F}_S^B) \widehat{F}_T^A
+\]
+is well-defined and satisfies:
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+\item $\mathbf{F}_{T, S}^* \mathbf{F}_{T, S} = T S$.
+\item For any effects $T_1, T_2 \in \mathcal{M}_A^0$ and $S \in \mathcal{M}_B^0$, and any $h \in \mathcal{H}_0$,
+\[
+\|(\mathbf{F}_{T_1, S} - \mathbf{F}_{T_2, S}) h\|_{\widetilde{\mathcal{H}}}^2 = \|(\widehat{F}_{T_1}^A - \widehat{F}_{T_2}^A) S^{1/2} h\|_{L^2_A \otimes \mathcal{H}_0}^2,
+\]
+and symmetrically $\|(\mathbf{F}_{T, S_1} - \mathbf{F}_{T, S_2}) h\|_{\widetilde{\mathcal{H}}}^2 = \|(\widehat{F}_{S_1}^B - \widehat{F}_{S_2}^B) T^{1/2} h\|_{\mathcal{H}_0 \otimes L^2_B}^2$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Since $T \in \mathcal{M}_A^0$ and $S \in \mathcal{M}_B^0 \subseteq (\mathcal{M}_A^0)'$, by functional calculus we have $[T(T + s I)^{-1}, S(S + t I)^{-1}] = 0$ for all $s, t > 0$, which proves $(\widehat{F}_T^A \otimes I_{L^2_B})\widehat{F}_S^B = (I_{L^2_A} \otimes \widehat{F}_S^B)\widehat{F}_T^A$. Every $U \in (\mathcal{M}_A^0)'$ commutes with $T(T + s I)^{-1}$ for all $s > 0$, so $(I_{L^2_A} \otimes U) \widehat{F}_T^A = \widehat{F}_T^A U$ holds for both $U = S$ and $U = S^{1/2}$.
+
+\emph{(1)} By Lemma 3.1(1) we have $(\widehat{F}_S^B)^* \widehat{F}_S^B = S$ and $(\widehat{F}_T^A)^* \widehat{F}_T^A = T$. Together with the intertwining identity, this gives
+\[
+\mathbf{F}_{T, S}^* \mathbf{F}_{T, S} = (\widehat{F}_T^A)^* (I_{L^2_A} \otimes (\widehat{F}_S^B)^* \widehat{F}_S^B) \widehat{F}_T^A = (\widehat{F}_T^A)^* (I_{L^2_A} \otimes S) \widehat{F}_T^A = (\widehat{F}_T^A)^* \widehat{F}_T^A S = T S.
+\]
+
+\emph{(2)} Here we write $\mathbf{F}_{T_1, S} - \mathbf{F}_{T_2, S} = (I_{L^2_A} \otimes \widehat{F}_S^B)(\widehat{F}_{T_1}^A - \widehat{F}_{T_2}^A)$. Since $\widehat{F}_{T_1}^A - \widehat{F}_{T_2}^A$ intertwines $S^{1/2}$ with $I_{L^2_A} \otimes S^{1/2}$, by expanding the squared norm we obtain
+\[
+\begin{aligned}
+\|(\mathbf{F}_{T_1, S} - \mathbf{F}_{T_2, S}) h\|^2
+&= \langle (\widehat{F}_{T_1}^A - \widehat{F}_{T_2}^A) h,\; (I_{L^2_A} \otimes S)(\widehat{F}_{T_1}^A - \widehat{F}_{T_2}^A) h \rangle \\
+&= \|(I_{L^2_A} \otimes S^{1/2})(\widehat{F}_{T_1}^A - \widehat{F}_{T_2}^A) h\|^2
+= \|(\widehat{F}_{T_1}^A - \widehat{F}_{T_2}^A) S^{1/2} h\|^2.
+\end{aligned}
+\]
+The symmetric identity for $S_1, S_2$ follows in the same way.
+\end{proof}
+
+
+\subsection{Douglas-lemma commuting POVM transport}
+
+To extract a single-game strategy on $\widetilde{\mathcal{H}}$ we lift fine answer effects $\{G_a\}$ that sum to $T$ into a genuine POVM $\{\widetilde{G}_a\}$ acting on the purified vectors $\mathbf{F}_{T,S}\psi$. In finite dimensions we could use the pseudoinverse $T^{-1/2}$, yet in infinite dimensions it is generically unbounded. Instead we apply Douglas's factorization lemma~\cite{Dou66} so that we produce bounded contractions $R_a \in \mathcal{M}_A^0$ that satisfy $R_a T^{1/2} = G_a^{1/2}$, and by a basis-entry check we preserve exact commutation on $\widetilde{\mathcal{H}}$ with no appeal to Tomita's theorem.
+
+\begin{lemma}[Douglas-lemma commuting POVM transport]
+Let $T \in \mathcal{M}_A^0$ and $S \in \mathcal{M}_B^0$ be effects, and let $\{G_a\}_{a \in A} \subset \mathcal{M}_A^0$ and $\{H_b\}_{b \in B} \subset \mathcal{M}_B^0$ be finite families of positive operators with $\sum_{a \in A} G_a = T$ and $\sum_{b \in B} H_b = S$. Fix default answers $a^* \in A$ and $b^* \in B$. Then there exist POVMs $\{\widetilde{G}_a\}_{a \in A} \subset \mathcal{B}(L^2(\mathbb{R}_+)_A \otimes \mathcal{H}_0)$ (depending only on $T, \{G_a\}$) and $\{\widetilde{H}_b\}_{b \in B} \subset \mathcal{B}(\mathcal{H}_0 \otimes L^2(\mathbb{R}_+)_B)$ (depending only on $S, \{H_b\}$) such that:
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+\item $[\widetilde{G}_a, I_{L^2_A} \otimes U] = 0$ for all $U \in (\mathcal{M}_A^0)'$ and $[\widetilde{H}_b, V \otimes I_{L^2_B}] = 0$ for all $V \in (\mathcal{M}_B^0)'$.
+\item $[\widetilde{G}_a \otimes I_{L^2_B},\; I_{L^2_A} \otimes \widetilde{H}_b] = 0$ on $\widetilde{\mathcal{H}}$ for all $a \in A, b \in B$.
+\item $\mathbf{F}_{T, S}^* (\widetilde{G}_a \otimes I_{L^2_B})(I_{L^2_A} \otimes \widetilde{H}_b) \mathbf{F}_{T, S} = G_a H_b$ for all $a \in A, b \in B$.
+\end{enumerate}
+\end{lemma}
+
+We prove Lemma~3.3 in Appendix~\ref{app:foundations}.
+
+\section{Tested-Set Conditioning and the Exposure Telescope}
+
+Here we fix a commuting-operator strategy for $k$ repetitions of $G$, which we reduce via Lemma~2.1 to the separable cyclic space $\mathcal{H}_0$ with unit vector $\psi$ and commuting von Neumann algebras $\mathcal{M}_A^0, \mathcal{M}_B^0$. On positive contractions $F \in \mathcal{M}_A^0$ and $H \in \mathcal{M}_B^0$ we define the commuting bilinear functional $\chi(F, H) := \langle \psi, F H \psi \rangle_{\mathcal{H}_0} \in [0, 1]$.
+
+\subsection{Flags, conditional effects, and local approximation vectors}
+
+Now we take a tested coordinate set $C \subsetneq [k]$ with $m := k - |C| \ge 1$ untested coordinates, relabeled so that $[k] \setminus C = \{1, \dots, m\}$ and $C = \{m+1, \dots, k\}$. We write $E_C := \{I_j = 1 \text{ for all } j \in C\}$ for the tested winning event, we set $\theta(x_C, y_C, \alpha, \gamma) := \prod_{j \in C} V(x_j, y_j, \alpha_j, \gamma_j) \in [0, 1]$ (with $\theta \equiv 1$ when $C = \emptyset$) and $p := \Pr(E_C) = \mathbb{E}[\prod_{j \in C} I_j] > 0$, and we define the per-coordinate conditioning cost
+\[
+d_C := d^{|C|}, \qquad L := \log(d_C / p) \ge 0, \qquad \tau := \frac{L}{m} = \frac{\log(1/p) + |C|\log d}{m}.
+\]
+
+To telescope one-step exposure across the $m$ untested coordinates with no partial traces, we follow~\cite{Ope26b} and introduce the mixed flags
+\[
+\Omega_j := (X_C, Y_C, X_{\le j}, Y_{> j}) \qquad (0 \le j \le m),
+\]
+which reveal Alice's questions on $\{1, \dots, j\}$ and Bob's questions on $\{j+1, \dots, m\}$. Conditional on $\Omega_j$ the unrevealed strings $X_{>j}$ and $Y_{\le j}$ are independent. We average Alice's coarse tested effects $M_x^\alpha := \sum_{a_C = \alpha} M_{x,a}$ and Bob's coarse effects $N_y^\gamma := \sum_{b_C = \gamma} N_{y,b}$ so that the conditional effects $F_j^\alpha := \mathbb{E}[M_X^\alpha \mid \Omega_j] \in \mathcal{M}_A^0$ and $H_j^\gamma := \mathbb{E}[N_Y^\gamma \mid \Omega_j] \in \mathcal{M}_B^0$ have total mass $\mathbb{E}_{\Omega_j}[\sum_{\alpha,\gamma} \theta\,\chi(F_j^\alpha, H_j^\gamma)] = p$.
+
+If we delete coordinate $i \in [m]$, the reduced prefix-suffix $r_0 := (X_C, Y_C, X_{<i}, Y_{>i})$ is independent of $(X_i, Y_i) \sim \mu$ and has law $\nu_i$. For each transcript $r = (r_0, \alpha, \gamma) \in R_i$ whose weight is $w_i(r) := \nu_i(r_0)\theta(x_C, y_C, \alpha, \gamma)$, we condition Alice's effect on $(r_0, X_i = x)$ to define $F_{i,r_0,x}^\alpha \in \mathcal{M}_A^0$, and we average over $X_i$ given $Y_i = y$ for the cross-conditioned effect $F_{i,r_0,y}^\alpha := \sum_x \mu(x \mid y) F_{i,r_0,x}^\alpha$ (with $H_{i,r_0,y}^\gamma, H_{i,r_0,x}^\gamma \in \mathcal{M}_B^0$ defined symmetrically). Dropping subscripts $i, r_0$, we apply Lemma~3.2 so that all three vectors lie in the single fixed separable Hilbert space $\widetilde{\mathcal{H}} = L^2(\mathbb{R}_+)_A \otimes \mathcal{H}_0 \otimes L^2(\mathbb{R}_+)_B$ via
+\[
+\Psi_{i, r, x, y} := \mathbf{F}_{F_x^\alpha, H_y^\gamma} \psi, \qquad
+\Psi_{i, r, x} := \mathbf{F}_{F_x^\alpha, H_x^\gamma} \psi, \qquad
+\Psi_{i, r, y} := \mathbf{F}_{F_y^\alpha, H_y^\gamma} \psi \;\in\; \widetilde{\mathcal{H}}.
+\]
+Here $\Psi_{i,r,x,y}$ depends on both questions $(x, y)$, whereas $\Psi_{i,r,y}$ depends only on $y$ and $\Psi_{i,r,x}$ depends only on $x$. By Lemma~3.3 we transport the fine conditional effects at coordinate $i$ into commuting POVMs $\{\widetilde{M}_{i,r,x}^a \otimes I_{L^2_B}\}$ and $\{I_{L^2_A} \otimes \widetilde{N}_{i,r,y}^b\}$ on $\widetilde{\mathcal{H}}$ whose payoff contraction $W_{i,r,x,y} := \sum_{a,b} V(x,y,a,b)(\widetilde{M}_{i,r,x}^a \otimes I_{L^2_B})(I_{L^2_A} \otimes \widetilde{N}_{i,r,y}^b)$ reproduces $\mathbb{E}[I_i \prod_{j \in C} I_j]$. In Appendix~\ref{app:exposure-poincare} we record the full definitions and norm identities.
+
+\subsection{Spectral-measure Jensen inequality and mixed exposure telescope}
+
+In passing from $\Omega_{i-1} = (r_0, Y_i)$ to $\Omega_i = (r_0, X_i)$, we swap Bob's revealed question for Alice's at coordinate $i$, so the one-question exposure errors
+\[
+\begin{aligned}
+e_A(i) &:= \sum_{r \in R_i} \sum_{(x, y) \in H} w_i(r) \mu(x, y) \|\Psi_{i, r, x, y} - \Psi_{i, r, y}\|_{\widetilde{\mathcal{H}}}^2, \\
+e_B(i) &:= \sum_{r \in R_i} \sum_{(x, y) \in H} w_i(r) \mu(x, y) \|\Psi_{i, r, x, y} - \Psi_{i, r, x}\|_{\widetilde{\mathcal{H}}}^2
+\end{aligned}
+\]
+telescope through the operator-entropy potential $h_0(t) = -t\log t$ to the total conditioning cost $p\tau$.
+
+\begin{lemma}[Spectral-measure Jensen bound and mixed exposure telescope]
+Let $h_0(t) := -f(t) = -t \log t$ for $t \in (0, 1]$ and $h_0(0) := 0$.
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+\item For every pair of commuting effects $F \in \mathcal{M}_A^0$ and $H \in \mathcal{M}_B^0$,
+\[
+0 \le -\chi(f(F), H) \le h_0(\chi(F, H)), \qquad 0 \le -\chi(F, f(H)) \le h_0(\chi(F, H)).
+\]
+\item For finite or countable question sets $X, Y$ and finite answer sets $A, B$,
+\[
+\frac{1}{m} \sum_{i=1}^m e_A(i) \le p \tau, \qquad \frac{1}{m} \sum_{i=1}^m e_B(i) \le p \tau, \qquad \frac{1}{m} \sum_{i=1}^m \bigl(e_A(i) + e_B(i)\bigr) \le 2 p \tau.
+\]
+\end{enumerate}
+\end{lemma}
+
+We prove Lemma~4.1 in Appendix~\ref{app:exposure-poincare}.
+
+\section{Mean-Vector Extraction and the Two-Projections Poincar\'e Inequality}
+
+To turn the one-sided exposure bounds of Lemma~4.1 into a single-game conditioning bound with no path transport in the question support graph, we replace the conditional family on each connected component $H_j$ by its component mean vector. The argument rests on a sharp two-projections Poincar\'e inequality controlled by $\sigma_2(\mu_j)$ and on the exact Pythagorean norm identity.
+
+\subsection{The Hilbert-space two-projections Poincar\'e inequality}
+
+Here we fix a support component $(H_j, \mu_j)$ from Section~1.2, with spectral constant
+\[
+\kappa_\mu^{\mathrm{spec}} := \sup_{\substack{j \in \mathcal{J} \\ |H_j| > 1}} \frac{2}{1 - \sigma_2(\mu_j)},
+\tag{5.1}
+\]
+and we fix a separable complex Hilbert space $\widetilde{\mathcal{H}}$. Inside $L^2(H_j, \mu_j; \widetilde{\mathcal{H}})$ we consider the closed subspaces $\mathcal{V}_Y := \{f : f(x,y) \text{ depends only on } y\}$ and $\mathcal{V}_X := \{f : f(x,y) \text{ depends only on } x\}$, with orthogonal conditional-expectation projections $P_Y, P_X$. We write $\bar{f} := \sum_{z \in H_j} \mu_j(z) f(z) \in \widetilde{\mathcal{H}}$ and $\operatorname{Var}_{\mu_j}(f) := \|f - \bar{f}\|_{L^2}^2$.
+
+\begin{lemma}[Hilbert-space two-projections Poincar\'e inequality]
+Let $(H_j, \mu_j)$ be a finite or countable discrete probability space with $\sigma_2(\mu_j) < 1$, and let $\widetilde{\mathcal{H}}$ be a separable complex Hilbert space. Then for every $f \in L^2(H_j, \mu_j; \widetilde{\mathcal{H}})$,
+\[
+\operatorname{Var}_{\mu_j}(f) \le \frac{1}{1 - \sigma_2(\mu_j)} \Bigl(\|f - P_Y f\|_{L^2}^2 + \|f - P_X f\|_{L^2}^2\Bigr).
+\tag{5.2}
+\]
+Consequently, for any $g \in \mathcal{V}_Y$ and $h \in \mathcal{V}_X$,
+\[
+\operatorname{Var}_{\mu_j}(f) \le \frac{1}{1 - \sigma_2(\mu_j)} \Bigl(\|f - g\|_{L^2}^2 + \|f - h\|_{L^2}^2\Bigr).
+\tag{5.3}
+\]
+\end{lemma}
+
+\begin{proof}
+First we check that passing to complex-valued functions does not change the HGR constant $\sigma_2(\mu_j)$. Take mean-zero functions $\varphi \in L^2_0(\mu_{j,Y}; \mathbb{C})$ and $\eta \in L^2_0(\mu_{j,X}; \mathbb{C})$. We pick a unit phase $e^{i\phi}$ so that $e^{-i\phi}\mathbb{E}_{\mu_j}[\overline{\varphi(Y)}\eta(X)] = |\mathbb{E}_{\mu_j}[\overline{\varphi(Y)}\eta(X)]|$, and we split $e^{i\phi}\varphi = \varphi_1 + i\varphi_2$ and $\eta = \eta_1 + i\eta_2$ into real and imaginary parts. Each component is real-valued with zero mean, so
+\[
+\begin{aligned}
+\bigl|\mathbb{E}_{\mu_j}\bigl[\overline{\varphi(Y)}\eta(X)\bigr]\bigr|
+&= \operatorname{Re}\mathbb{E}_{\mu_j}\bigl[\overline{e^{i\phi}\varphi(Y)}\,\eta(X)\bigr]
+= \mathbb{E}_{\mu_j}[\varphi_1(Y)\eta_1(X)] + \mathbb{E}_{\mu_j}[\varphi_2(Y)\eta_2(X)] \\
+&\le \sigma_2(\mu_j)
+  \bigl(\|\varphi_1\|\|\eta_1\| + \|\varphi_2\|\|\eta_2\|\bigr) \\
+&\le \sigma_2(\mu_j)\sqrt{\|\varphi_1\|^2 + \|\varphi_2\|^2}
+  \sqrt{\|\eta_1\|^2 + \|\eta_2\|^2} \\
+&= \sigma_2(\mu_j)\|\varphi\|_{L^2(\mu_{j,Y})}\|\eta\|_{L^2(\mu_{j,X})}.
+\end{aligned}
+\]
+Complex-valued functions therefore keep the same HGR constant $\sigma_2(\mu_j)$.
+
+Next we center $f$ by setting $\tilde{f} := f - \bar{f} \in L^2_0(H_j, \mu_j; \widetilde{\mathcal{H}})$. Since $P_Y$ and $P_X$ are self-adjoint and fix constants, both map $L^2_0(H_j, \mu_j; \widetilde{\mathcal{H}})$ into itself. We set $a := P_Y \tilde{f} \in \mathcal{V}_Y \cap L^2_0$ and $b := P_X \tilde{f} \in \mathcal{V}_X \cap L^2_0$, pick a finite or countably infinite orthonormal basis $\{e_n\}$ of $\widetilde{\mathcal{H}}$, and write
+\[
+a_n(y) := \langle e_n, a(x,y) \rangle,
+\qquad
+b_n(x) := \langle e_n, b(x,y) \rangle
+\]
+for the scalar coordinates. Then we have $a_n \in L^2_0(\mu_{j,Y}; \mathbb{C})$ and $b_n \in L^2_0(\mu_{j,X}; \mathbb{C})$, with
+\[
+\|a\|_{L^2}^2 = \sum_n \|a_n\|_{L^2(\mu_{j,Y})}^2,
+\qquad
+\|b\|_{L^2}^2 = \sum_n \|b_n\|_{L^2(\mu_{j,X})}^2.
+\]
+By Cauchy--Schwarz we have $\sum_{z \in H_j}\sum_n \mu_j(z)|a_n(y) b_n(x)| \le \|a\|_{L^2}\|b\|_{L^2} < \infty$, so by Fubini's theorem we can swap the sum over $z \in H_j$ with the basis index $n$. By Parseval's identity, the complex HGR bound, and Cauchy--Schwarz over $n$, we obtain
+\[
+\begin{aligned}
+\bigl|\langle a, b \rangle_{L^2}\bigr|
+&\le \sum_n \bigl|\mathbb{E}_{\mu_j}[\overline{a_n(Y)} b_n(X)]\bigr| \\
+&\le \sigma_2(\mu_j)
+  \sum_n \|a_n\|_{L^2(\mu_{j,Y})}\|b_n\|_{L^2(\mu_{j,X})} \\
+&\le \sigma_2(\mu_j) \|a\|_{L^2}\|b\|_{L^2}.
+\end{aligned}
+\]
+Using $2\|a\|_{L^2}\|b\|_{L^2} \le \|a\|_{L^2}^2 + \|b\|_{L^2}^2$, we bound the sum norm by
+\[
+\|a + b\|_{L^2}^2
+= \|a\|_{L^2}^2 + \|b\|_{L^2}^2 + 2\operatorname{Re}\langle a, b\rangle_{L^2}
+\le \bigl(1 + \sigma_2(\mu_j)\bigr)\bigl(\|a\|_{L^2}^2 + \|b\|_{L^2}^2\bigr).
+\]
+
+Since $P_Y$ and $P_X$ are orthogonal projections, we also have the lower relation
+\[
+\|a\|_{L^2}^2 + \|b\|_{L^2}^2
+= \langle \tilde{f}, P_Y \tilde{f} \rangle_{L^2} + \langle \tilde{f}, P_X \tilde{f} \rangle_{L^2}
+= \langle \tilde{f}, a + b \rangle_{L^2}
+\le \|\tilde{f}\|_{L^2}\|a + b\|_{L^2}.
+\]
+When we square both sides and insert the upper bound on $\|a + b\|_{L^2}^2$, we find
+\[
+\bigl(\|a\|_{L^2}^2 + \|b\|_{L^2}^2\bigr)^2 \le \bigl(1 + \sigma_2(\mu_j)\bigr)\|\tilde{f}\|_{L^2}^2\bigl(\|a\|_{L^2}^2 + \|b\|_{L^2}^2\bigr),
+\]
+so $\|a\|_{L^2}^2 + \|b\|_{L^2}^2 \le (1 + \sigma_2(\mu_j))\|\tilde{f}\|_{L^2}^2$ (which holds trivially if $\|a\|_{L^2}^2 + \|b\|_{L^2}^2 = 0$).
+
+Since $f - P_Y f = \tilde{f} - a$ is orthogonal to $a$ and $f - P_X f = \tilde{f} - b$ is orthogonal to $b$, we have
+\[
+\|f - P_Y f\|_{L^2}^2 + \|f - P_X f\|_{L^2}^2
+= \bigl(\|\tilde{f}\|_{L^2}^2 - \|a\|_{L^2}^2\bigr) + \bigl(\|\tilde{f}\|_{L^2}^2 - \|b\|_{L^2}^2\bigr)
+\ge \bigl(1 - \sigma_2(\mu_j)\bigr)\|\tilde{f}\|_{L^2}^2.
+\]
+We divide through by $1 - \sigma_2(\mu_j) > 0$ to get (5.2). For arbitrary $g \in \mathcal{V}_Y$ and $h \in \mathcal{V}_X$, orthogonality of $f - P_Y f$ to $\mathcal{V}_Y$ gives $\|f - g\|_{L^2}^2 = \|f - P_Y f\|_{L^2}^2 + \|P_Y f - g\|_{L^2}^2 \ge \|f - P_Y f\|_{L^2}^2$, and from the symmetric bound $\|f - h\|_{L^2}^2 \ge \|f - P_X f\|_{L^2}^2$ we deduce (5.3).
+\end{proof}
+
+
+We record three structural properties of $\sigma_2(\mu_j)$ and $\kappa_\mu^{\mathrm{spec}}$, comparing $\kappa_\mu^{\mathrm{spec}}$ with the finite-game path-counting constant $\kappa_\mu := 8\max_{j \in \mathcal{J}} (|H_j| - 1)/\mu_{j,\min}$ of~\cite[(25)]{Ope26b} (proved in Appendix~\ref{app:exposure-poincare}).
+
+\begin{proposition}[Strictness, exact sharpness, and comparison with path-counting constants]
+Let $H_j$ be a connected component of $H$ with $|H_j| > 1$, and let $\widetilde{\mathcal{H}}$ be a nonzero separable complex Hilbert space.
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+\item If $H_j$ is finite, then $\sigma_2(\mu_j) < 1$; hence $\kappa_\mu^{\mathrm{spec}} < \infty$ for every finite game.
+\item Whenever $|X_j| \ge 2$ and $|Y_j| \ge 2$: on finite $H_j$, equality holds in~(5.2) for $f(x,y) := (u_2(x) + v_2(y))\,e$ ($e \in \widetilde{\mathcal{H}}$ a unit vector and $(u_2, v_2)$ attaining $\sigma_2(\mu_j)$); on countable $H_j$ with $\sigma_2(\mu_j) < 1$, $(1 - \sigma_2(\mu_j))^{-1}$ is sharp as a supremum, and if $\sigma_2(\mu_j) = 1$, no finite constant holds in~(5.2).
+\item If $H_j$ is finite with graph diameter $D_j := \operatorname{diam}(H_j) \le |H_j| - 1$ and minimum mass $\mu_{j,\min} := \min_{z \in H_j} \mu_j(z) > 0$, then
+\[
+\frac{1}{1 - \sigma_2(\mu_j)} \le \frac{D_j}{\mu_{j,\min}},
+\tag{5.4}
+\]
+so $\kappa_\mu^{\mathrm{spec}} \le \max_{j:|H_j|>1} 2 D_j / \mu_{j,\min} \le \frac{1}{4}\kappa_\mu$ for every finite game.
+\end{enumerate}
+\end{proposition}
+
+\subsection{The mean-vector Pythagorean conditioning bound}
+
+From the exposure telescope (Lemma~4.1), the two-projections Poincar\'e inequality (Lemma~5.1), and component tensor products (Lemma~2.2), we deduce our main conditioning bound.
+
+\begin{proposition}[Mean-vector Pythagorean conditioning bound]
+Let $G = (X, Y, A, B, \mu, V)$ have finite or countable $X, Y$, finite $A, B$ ($d := |A||B|$), payoff $V : X \times Y \times A \times B \to [0, 1]$, value $v := \omega_{\mathrm{qc}}(G)$, and $\kappa_\mu^{\mathrm{spec}} < \infty$. For any $k \ge 1$, any commuting-operator strategy for $G^{\otimes k}$, and any proper subset $C \subsetneq [k]$ with $p := \Pr(E_C) > 0$, set $m := k - |C|$, $\tau := (\log(1/p) + |C|\log d)/m$, and $\bar{s} := \frac{1}{m}\sum_{i \notin C} \Pr(I_i = 1 \mid E_C)$ (with $I_i = V(X_i, Y_i, A_i, B_i)$ for Boolean $V$, or conditionally independent $I_i \sim \operatorname{Bernoulli}(V(X_i, Y_i, A_i, B_i))$ for $V \in [0, 1]$). Then
+\[
+\bar{s} \le v + \sqrt{\frac{\tau}{2}} + 2\sqrt{\kappa_\mu^{\mathrm{spec}}\,\tau} \le v + \sqrt{\bigl(1 + 8\kappa_\mu^{\mathrm{spec}}\bigr)\tau}.
+\tag{5.5}
+\]
+\end{proposition}
+
+\begin{proof}
+Here we adapt the component-game and flag-controlled extraction of \cite[Proposition 5.1]{Ope26b}. Rather than transporting to a component root via path-counting and finite-support entropy bounds, we average each component to its mean vector, apply Lemma 5.1, and bound weight drift by a centered log-MGF. We write $G_j$ for the component game on $H_j$ with law $\mu_j$ and payoff $V$, and we set $v_j := \omega_{\mathrm{qc}}(G_j) \in [0, 1]$. By Lemma 2.2 we have
+\[
+\sum_{j \in \mathcal{J}} \lambda_j v_j \le v.
+\tag{5.6}
+\]
+Below we extract local strategies for each $G_j$ from the tested-set transcript.
+
+Now we apply Lemma 4.1 to the fixed tested set $C$. We label the $m$ untested coordinates by $i \in [m]$ in the fixed ordering of Section 4.1, and we let $R_i$ be the finite (or countable, when $X, Y$ are countable) set of exposed transcripts $r = (r_0, \alpha, \gamma)$. We set $w_{i,r} := \frac{1}{m}\nu_i(r_0)\theta(r) \ge 0$, which does not depend on the fresh question pair $z = (x,y)$, and we put $\mathcal{I}_+ := \{(i, r) : i \in [m],\; r \in R_i,\; w_{i,r} > 0\}$. For each $(i, r) \in \mathcal{I}_+$ and $z = (x,y) \in H$, from Lemma 4.1 we get vectors $\Psi_{i,r,z}, \Psi_{i,r,x}, \Psi_{i,r,y} \in \widetilde{\mathcal{H}}$ and commuting transported POVMs $\{\widetilde{M}_{i,r,x}^a \otimes I_{L^2_B}\}_{a \in A}$ and $\{I_{L^2_A} \otimes \widetilde{N}_{i,r,y}^b\}_{b \in B}$ on $\widetilde{\mathcal{H}}$.
+
+Next we form the associated positive contractions
+\[
+W_{i,r,z} := \sum_{a \in A,\, b \in B} V(x,y,a,b)\,(\widetilde{M}_{i,r,x}^a \otimes I_{L^2_B})(I_{L^2_A} \otimes \widetilde{N}_{i,r,y}^b),
+\qquad 0 \preceq W_{i,r,z} \preceq I_{\widetilde{\mathcal{H}}}.
+\]
+By Lemma 4.1, these vectors and operators satisfy the exact norm and win-rate identities
+\[
+\sum_{(i,r) \in \mathcal{I}_+} \sum_{z \in H} w_{i,r}\mu(z)\|\Psi_{i,r,z}\|^2 = p,
+\qquad
+\sum_{(i,r) \in \mathcal{I}_+} \sum_{z \in H} w_{i,r}\mu(z)\langle \Psi_{i,r,z}, W_{i,r,z}\Psi_{i,r,z}\rangle = p\bar{s},
+\tag{5.7}
+\]
+as well as the separate one-sided exposure estimates
+\[
+\sum_{(i,r) \in \mathcal{I}_+} \sum_{z \in H} w_{i,r}\mu(z) c^A_{i,r,z} \le p\tau,
+\qquad
+\sum_{(i,r) \in \mathcal{I}_+} \sum_{z \in H} w_{i,r}\mu(z) c^B_{i,r,z} \le p\tau,
+\tag{5.8}
+\]
+where $c^A_{i,r,z} := \|\Psi_{i,r,z} - \Psi_{i,r,y}\|^2$ (depending on $y$ via $\Psi_{i,r,y}$) and $c^B_{i,r,z} := \|\Psi_{i,r,z} - \Psi_{i,r,x}\|^2$ (depending on $x$ via $\Psi_{i,r,x}$).
+
+Here we fix a component $j \in \mathcal{J}$ and an index $(i, r) \in \mathcal{I}_+$. Since $w_{i,r}\lambda_j > 0$ and the total sum in (5.7) is $p < \infty$, the map $z \mapsto \Psi_{i,r,z}$ lies in $L^2(H_j, \mu_j; \widetilde{\mathcal{H}})$. By the squared-norm identities of Appendix~\ref{app:exposure-poincare} we have $\sum_{z \in H_j} \mu_j(z)\|\Psi_{i,r,y}\|^2 = \sum_{z \in H_j} \mu_j(z)\|\Psi_{i,r,x}\|^2 = \sum_{z \in H_j} \mu_j(z)\|\Psi_{i,r,z}\|^2 < \infty$. Hence $(x, y) \mapsto \Psi_{i,r,y} \in \mathcal{V}_Y$ and $(x, y) \mapsto \Psi_{i,r,x} \in \mathcal{V}_X$ also belong to $L^2(H_j, \mu_j; \widetilde{\mathcal{H}})$, even when $H_j$ is countably infinite. The $\mu_j$-mean vector
+\[
+\bar{\Psi}_{i,r}^{(j)} := \sum_{z \in H_j} \mu_j(z)\,\Psi_{i,r,z} \in \widetilde{\mathcal{H}}
+\]
+thus converges absolutely in $\widetilde{\mathcal{H}}$ and does not depend on the fresh question pair $z \in H_j$.
+
+For each $j \in \mathcal{J}$ we define the component masses, accepting masses, and variance error by
+\[
+P_j := \sum_{(i,r)\in\mathcal{I}_+} \sum_{z \in H_j} w_{i,r}\mu_j(z)\|\Psi_{i,r,z}\|^2,
+\qquad
+\widehat{P}_j := \sum_{(i,r)\in\mathcal{I}_+} w_{i,r}\|\bar{\Psi}_{i,r}^{(j)}\|^2,
+\]
+\[
+T_j := \sum_{(i,r)\in\mathcal{I}_+} \sum_{z \in H_j} w_{i,r}\mu_j(z)\langle \Psi_{i,r,z}, W_{i,r,z}\Psi_{i,r,z}\rangle,
+\qquad
+\widehat{T}_j := \sum_{(i,r)\in\mathcal{I}_+} \sum_{z \in H_j} w_{i,r}\mu_j(z)\langle \bar{\Psi}_{i,r}^{(j)}, W_{i,r,z}\bar{\Psi}_{i,r}^{(j)}\rangle,
+\]
+\[
+E_j := \sum_{(i,r)\in\mathcal{I}_+} \sum_{z \in H_j} w_{i,r}\mu_j(z)\|\Psi_{i,r,z} - \bar{\Psi}_{i,r}^{(j)}\|^2.
+\]
+For each $(i, r) \in \mathcal{I}_+$, by the Hilbert-space Pythagorean identity for the mean we have
+\[
+\sum_{z \in H_j}\mu_j(z)\|\Psi_{i,r,z}\|^2 = \|\bar{\Psi}_{i,r}^{(j)}\|^2 + \sum_{z \in H_j}\mu_j(z)\|\Psi_{i,r,z} - \bar{\Psi}_{i,r}^{(j)}\|^2.
+\]
+When we weight by $w_{i,r}$ and sum over $(i,r) \in \mathcal{I}_+$, we obtain
+\[
+P_j = \widehat{P}_j + E_j, \qquad\text{so}\qquad \widehat{P}_j \le P_j.
+\tag{5.9}
+\]
+
+Next we show that $\widehat{T}_j \le v_j \widehat{P}_j$ for every $j \in \mathcal{J}$. If $\widehat{P}_j = 0$ then every $\bar{\Psi}_{i,r}^{(j)}$ vanishes, so $\widehat{T}_j = 0$ and the bound is immediate. Assume $\widehat{P}_j > 0$. On the separable Hilbert space $\mathcal{K} := \ell^2(\mathcal{I}_+) \otimes \widetilde{\mathcal{H}}$, with canonical orthonormal basis $\{|i,r\rangle\}_{(i,r)\in\mathcal{I}_+}$ of $\ell^2(\mathcal{I}_+)$, we form the unit vector
+\[
+\Xi_j := \widehat{P}_j^{-1/2} \sum_{(i,r)\in\mathcal{I}_+} \sqrt{w_{i,r}}\, |i,r\rangle \otimes \bar{\Psi}_{i,r}^{(j)} \in \mathcal{K}.
+\]
+For $x \in X_j$ and $y \in Y_j$ we build block-diagonal operators on $\mathcal{K}$ by setting
+\[
+\widehat{M}_{x,a} := \sum_{(i,r)\in\mathcal{I}_+} |i,r\rangle\langle i,r| \otimes (\widetilde{M}_{i,r,x}^a \otimes I_{L^2_B}),
+\qquad
+\widehat{N}_{y,b} := \sum_{(i,r)\in\mathcal{I}_+} |i,r\rangle\langle i,r| \otimes (I_{L^2_A} \otimes \widetilde{N}_{i,r,y}^b),
+\]
+where the sums converge in the strong operator topology since the summands are uniformly bounded positive contractions on pairwise orthogonal subspaces.
+
+For any $x \notin X_j$ or $y \notin Y_j$ we assign trivial commuting POVMs $\widehat{M}_{x,a_0} := I_{\mathcal{K}}$ and $\widehat{N}_{y,b_0} := I_{\mathcal{K}}$ for fixed $a_0 \in A$ and $b_0 \in B$. Since $[\widetilde{M}_{i,r,x}^a \otimes I_{L^2_B}, I_{L^2_A} \otimes \widetilde{N}_{i,r,y}^b] = 0$ on each block $(i,r)$, we have $[\widehat{M}_{x,a}, \widehat{N}_{y,b}] = 0$ on all of $\mathcal{K}$. The state $\Xi_j$ does not depend on $(x,y) \in H_j$, and each player's measurement depends only on that player's own question. Hence $(\mathcal{K}, \Xi_j, \{\widehat{M}_{x,a}\}, \{\widehat{N}_{y,b}\})$ is a valid commuting-operator strategy for $G_j$ whose expected payoff is $\widehat{T}_j / \widehat{P}_j$, so
+\[
+\widehat{T}_j \le v_j \widehat{P}_j \le v_j P_j,
+\tag{5.10}
+\]
+where the second step uses (5.9) and $v_j \ge 0$.
+
+To compare $T_j$ with $\widehat{T}_j$, we use that any vectors $u, u' \in \widetilde{\mathcal{H}}$ and operator $0 \preceq W \preceq I$ satisfy
+\[
+|\langle u, W u\rangle - \langle u', W u'\rangle|
+= |\langle u - u', W u\rangle + \langle u', W(u - u')\rangle|
+\le (\|u\| + \|u'\|)\|u - u'\|.
+\]
+We substitute $u = \Psi_{i,r,z}$, $u' = \bar{\Psi}_{i,r}^{(j)}$, and $W = W_{i,r,z}$, and we sum over $(i,r) \in \mathcal{I}_+$ and $z \in H_j$ with weight $w_{i,r}\mu_j(z)$. By Cauchy--Schwarz and Minkowski's inequality we get
+\[
+|T_j - \widehat{T}_j| \le \bigl(\sqrt{P_j} + \sqrt{\widehat{P}_j}\bigr)\sqrt{E_j} \le 2\sqrt{P_j E_j},
+\tag{5.11}
+\]
+where the second inequality again uses $\widehat{P}_j \le P_j$ from (5.9).
+
+Next we bound the global variance error $E := \sum_{j \in \mathcal{J}} \lambda_j E_j$. On any singleton component ($|H_j| = 1$) we have $\Psi_{i,r,z} = \bar{\Psi}_{i,r}^{(j)}$ and hence $E_j = 0$. When $|H_j| > 1$, we apply inequality (5.3) of Lemma 5.1 with $g(y) = \Psi_{i,r,y}$ and $h(x) = \Psi_{i,r,x}$, so for every $(i,r) \in \mathcal{I}_+$,
+\[
+\sum_{z \in H_j} \mu_j(z)\|\Psi_{i,r,z} - \bar{\Psi}_{i,r}^{(j)}\|^2
+\le \frac{1}{1 - \sigma_2(\mu_j)} \sum_{z \in H_j} \mu_j(z)\bigl(c^A_{i,r,z} + c^B_{i,r,z}\bigr)
+\le \frac{\kappa_\mu^{\mathrm{spec}}}{2} \sum_{z \in H_j} \mu_j(z)\bigl(c^A_{i,r,z} + c^B_{i,r,z}\bigr).
+\]
+We multiply by $w_{i,r}\lambda_j$ and sum over $(i,r) \in \mathcal{I}_+$ and $j \in \mathcal{J}$. Since $\lambda_j \mu_j(z) = \mu(z)$ for $z \in H_j$, from the separate exposure bounds (5.8) we get
+\[
+E = \sum_{j \in \mathcal{J}} \lambda_j E_j
+\le \frac{\kappa_\mu^{\mathrm{spec}}}{2} \sum_{(i,r)\in\mathcal{I}_+} \sum_{z \in H} w_{i,r}\mu(z)\bigl(c^A_{i,r,z} + c^B_{i,r,z}\bigr)
+\le \frac{\kappa_\mu^{\mathrm{spec}}}{2}(p\tau + p\tau) = \kappa_\mu^{\mathrm{spec}}\,p\tau.
+\tag{5.12}
+\]
+
+From (5.7), (5.10), (5.11), and (5.12), by Cauchy--Schwarz over $j \in \mathcal{J}$ we obtain
+\[
+\begin{aligned}
+p\bar{s} = \sum_{j \in \mathcal{J}} \lambda_j T_j
+&\le \sum_{j \in \mathcal{J}} \lambda_j v_j P_j + 2\sum_{j \in \mathcal{J}} \lambda_j \sqrt{P_j E_j} \\
+&\le \sum_{j \in \mathcal{J}} \lambda_j v_j P_j + 2\sqrt{\Bigl(\sum_{j \in \mathcal{J}} \lambda_j P_j\Bigr)\Bigl(\sum_{j \in \mathcal{J}} \lambda_j E_j\Bigr)}
+= \sum_{j \in \mathcal{J}} \lambda_j v_j P_j + 2\sqrt{pE}.
+\end{aligned}
+\]
+By (5.7) we have $\sum_j \lambda_j P_j = p$, so the weights $\tilde{\lambda}_j := \lambda_j P_j / p$ form a probability distribution on $\mathcal{J}$. When we divide both sides by $p > 0$ we obtain
+\[
+\bar{s} \le \sum_{j \in \mathcal{J}} \tilde{\lambda}_j v_j + 2\sqrt{\kappa_\mu^{\mathrm{spec}}\,\tau}.
+\tag{5.13}
+\]
+
+To finish the proof, we bound the component-weight drift $\sum_{j \in \mathcal{J}} (\tilde{\lambda}_j - \lambda_j) v_j \le \sqrt{\tau/2}$ by a self-contained centered log-moment-generating function bound (detailed in Appendix~\ref{app:exposure-poincare}). Combining this bound with~(5.6) and~(5.13), we get the first inequality in~(5.5), and $(a + b)^2 \le 2(a^2 + b^2)$ implies $(\sqrt{1/2} + 2\sqrt{\kappa_\mu^{\mathrm{spec}}})^2 \le 1 + 8\kappa_\mu^{\mathrm{spec}}$, which completes~(5.5).
+\end{proof}
+
+
+\begin{remark}[Finite-dimensional tensor-product specialization for $\omega^*(G)$]
+When $G$ is finite we can run the proof of Proposition~5.3 inside the finite-dimensional tensor-product model $\omega^*(G)$ by compressing each local register to the finite-dimensional span of the purified effects (Appendix~\ref{app:exposure-poincare}). Every step of Proposition~5.3 and Section~6 is then valid with $v = \omega^*(G)$, so we deduce the denominator $128(1 + 8\kappa_\mu^{\mathrm{spec}})(1 + \log d) \le 128(1 + 2\kappa_\mu)(1 + \log d) < 16384(1 + \kappa_\mu)(1 + \log d)$, which is strictly smaller than the fixed-distribution constant of~\cite[Corollary~5.2]{Ope26b}.
+\end{remark}
+
+\section{Conditioning-to-Threshold Transfer and Theorems 1.1--1.2}
+
+\subsection{Binary tested-set conditioning-to-threshold transfer}
+
+Here we state the purely probabilistic transfer from a tested-set conditioning bound to exponential threshold concentration for every repetition length $k \ge 1$, following~\cite[Section~8]{Rao11}, \cite[Proposition~9]{Yue16}, and~\cite[Lemma~2.2]{Ope26b}. For each subset $C \subseteq [k]$ we write $E_C := \{I_j = 1 \text{ for all } j \in C\}$ and $p_C := \Pr(E_C)$ ($p_\emptyset = 1$), and for proper $C \subsetneq [k]$ with $p_C > 0$ we set $\tau(C) := (\log(1/p_C) + |C|\log d)/(k - |C|)$.
+
+\begin{lemma}[Marginal single-coordinate bound]
+Let $G = (X, Y, A, B, \mu, V)$ have finite or countable $X, Y$, payoff $V \in [0, 1]$, and $v = \omega_{\mathrm{qc}}(G)$. For every $k \ge 1$ and commuting-operator strategy for $G^{\otimes k}$, $\mathbb{E}[I_i] \le v$ for all $i \in [k]$; when $v = 0$, $\Pr[W_k > 0] = 0$.
+\end{lemma}
+
+\begin{lemma}[Upper-tail tested-set sampling]
+Let $I_1, \dots, I_k$ be arbitrary jointly distributed $\{0, 1\}$-valued random variables with $W = \sum_{i=1}^k I_i$. Fix $0 < q_0 < q < 1$ and $0 < \varepsilon < 1$, suppose $p_H := \Pr[W \ge \lceil q k \rceil] > 0$, and set $\ell := \lceil \log(4/(\varepsilon p_H)) / \log(q/q_0) \rceil \ge 1$. Then there exists a deterministic subset $C \subseteq [k]$ with $|C| \le \ell$ such that
+\[
+p_C \ge \frac{1}{2}\,p_H\, q^\ell \qquad \text{and} \qquad \Pr\bigl[W < q_0 k \;\big|\; E_C\bigr] \le \varepsilon.
+\]
+\end{lemma}
+
+\begin{proposition}[Conditioning-to-threshold transfer]
+Let $G = (X, Y, A, B, \mu, V)$ be a finite or countable game with payoff $V \in [0, 1]$, $d = |A||B|$, and $v = \omega_{\mathrm{qc}}(G) < 1$, and let $I_1, \dots, I_k \in \{0, 1\}$ be either deterministic win indicators (when $V \in \{0, 1\}$) or conditionally independent $\operatorname{Bernoulli}(V(X_i, Y_i, A_i, B_i))$ indicators, with $W_k := \sum_{i=1}^k I_i$. Fix $0 < \delta < 1 - v$ and $0 < \tau_0 \le \delta / 4$. Suppose that for every $k \ge 1$, every commuting-operator strategy for $G^{\otimes k}$, and every proper $C \subsetneq [k]$ with $p_C > 0$,
+\[
+\tau(C) = \frac{\log(1/p_C) + |C|\log d}{k - |C|} < \tau_0 \implies \frac{1}{k - |C|}\sum_{i \notin C} \Pr(I_i = 1 \mid E_C) \le v + \frac{\delta}{4}. \tag{6.1}
+\]
+Then for every $k \ge 1$ and every commuting-operator strategy for $G^{\otimes k}$,
+\[
+\Pr\bigl[W_k \ge \lceil (v + \delta) k \rceil\bigr] \le \exp\!\left(-\frac{\delta \tau_0}{8\,(1 + \log d)}\, k\right). \tag{6.2}
+\]
+\end{proposition}
+
+Proofs of Lemmas~6.1--6.2 and Proposition~6.3 (applying Lemma~6.2 at large $k$ and extending to all $k \ge 1$ via Lemma~2.3) are given in Appendix~\ref{app:transfer}.
+
+\subsection{Proof of Theorem 1.1}
+
+\begin{proof}[Proof of Theorem 1.1]
+Here $G = (X, Y, A, B, \mu, V)$ is a finite two-player one-round game with Boolean predicate $V \in \{0, 1\}$, $d := |A||B|$, and commuting-operator value $v := \omega_{\mathrm{qc}}(G) < 1$. By Proposition~5.2(1) every finite connected component $H_j$ of $H$ satisfies $\sigma_2(\mu_j) < 1$, so $\kappa_\mu^{\mathrm{spec}} < \infty$. From Proposition~5.2(3) we also have $\kappa_\mu^{\mathrm{spec}} \le \max_{j : |H_j| > 1} 2\operatorname{diam}(H_j)/\mu_{j,\min} \le \frac{1}{4}\kappa_\mu$, where the empty maximum is $0$.
+
+For any $0 < \delta < 1 - v$ we set
+\[
+\tau_0 := \frac{\delta^2}{16\bigl(1 + 8\kappa_\mu^{\mathrm{spec}}\bigr)}.
+\]
+Since $0 < \delta < 1$ and $\kappa_\mu^{\mathrm{spec}} \ge 0$, we have $0 < \tau_0 \le \delta^2/16 < \delta/4$. Now we take any $k \ge 1$, any commuting-operator strategy for $G^{\otimes k}$, and any $C \subsetneq [k]$ with $p_C := \Pr(E_C) > 0$. Whenever $\tau = (\log(1/p_C) + |C|\log d)/(k - |C|) \le \tau_0$, by Proposition~5.3 we have
+\[
+\frac{1}{k - |C|}\sum_{i \notin C} \Pr(I_i = 1 \mid E_C) \le v + \sqrt{\bigl(1 + 8\kappa_\mu^{\mathrm{spec}}\bigr)\tau_0} = v + \frac{\delta}{4}.
+\]
+
+With this choice of $\tau_0$ we apply the tested-set threshold transfer of Proposition~6.3 (which uses Lemma~2.3 for $N$-fold tensor-power boosting in the commuting-operator model). For every $k \ge 1$ and every commuting-operator strategy for $G^{\otimes k}$ we obtain
+\[
+\Pr\bigl[W_k \ge \lceil (v + \delta) k \rceil\bigr]
+\le \exp\!\left(-\frac{\delta \tau_0}{8(1 + \log d)}\,k\right)
+= \exp\!\left(-\frac{\delta^3 k}{128\bigl(1 + 8\kappa_\mu^{\mathrm{spec}}\bigr)(1 + \log d)}\right).
+\tag{6.7}
+\]
+By taking the supremum over all commuting-operator strategies, we preserve this bound.
+
+To deduce the all-wins estimate we write $v = 1 - \varepsilon$ with $\varepsilon \in (0, 1]$:
+\begin{itemize}[leftmargin=1.8em,itemsep=2pt]
+\item When $v = 0$ (so $\varepsilon = 1$), by Lemma~6.1 we have $\Pr[W_k \ge 1] = 0$, which trivially satisfies~(6.7) for all $\delta \in (0, 1)$, so $\omega_{\mathrm{qc}}(G^{\otimes k}) = 0$.
+\item When $v \in (0, 1)$, we take any $\delta \in (0, \varepsilon)$. Since $\{W_k = k\} \subseteq \{W_k \ge \lceil (v + \delta)k \rceil\}$, from~(6.7) we bound $\omega_{\mathrm{qc}}(G^{\otimes k})$ by $\exp(-\delta^3 k / (128(1 + 8\kappa_\mu^{\mathrm{spec}})(1 + \log d)))$. As $\delta \uparrow \varepsilon = 1 - v$, we deduce
+\[
+\omega_{\mathrm{qc}}(G^{\otimes k}) \le \exp\!\left(-\frac{(1 - v)^3 k}{128\bigl(1 + 8\kappa_\mu^{\mathrm{spec}}\bigr)(1 + \log d)}\right).
+\tag{6.8}
+\]
+\end{itemize}
+Both claims of Theorem~1.1 are now proved.
+\end{proof}
+
+
+\subsection{Anchored games and Theorem 1.2}
+
+Given a game $G = (X, Y, A, B, \mu, V)$ and $\alpha \in (0, 1)$, the $\alpha$-anchored game $G_\perp = (X_\perp, Y_\perp, A, B, \mu_\perp, V_\perp)$ has question distribution $\mu_\perp(x,y) := (1-\alpha)^2\mu(x,y)$, $\mu_\perp(x,\perp) := \alpha(1-\alpha)\mu_X(x)$, $\mu_\perp(\perp,y) := \alpha(1-\alpha)\mu_Y(y)$, $\mu_\perp(\perp,\perp) := \alpha^2$ (for $x \in X, y \in Y$) and payoff $V_\perp = 1$ whenever either input is $\perp$ (and $V$ otherwise); see Figure~\ref{fig:anchoring}.
+
+\begin{figure}[t!]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/fig2_spectral_poincare_and_anchoring.pdf}
+\caption{(a)~Exact anchoring contraction $\sigma_2(\mu_\perp) = (1 - \alpha)\sigma_2^{\mathrm{full}}(\mu_0)$ and spectral constant $\kappa_{\mu_\perp}^{\mathrm{spec}} = 2/(1 - \sigma_2(\mu_\perp)) \le 2/\alpha$, with the Theorem~1.3 point $\alpha = 1/2$ ($\kappa_{\mu_\perp}^{\mathrm{spec}} \le 4$) marked. (b)~Uniform $[n]\times[n]$ games: the exact HGR constant $\kappa_\mu^{\mathrm{spec}} = 2$ (Theorem~1.2(1)) and anchored bound $\kappa_{\mu_\perp}^{\mathrm{spec}} \le 4$ (Lemma~6.4) stay flat as $n$ grows, whereas the diameter bound $4n^2$ (Proposition~5.2(3)) and path-counting constant $\kappa_\mu = 8n^2(n^2-1)$~\cite{Ope26b} diverge polynomially.}
+\label{fig:anchoring}
+\end{figure}
+
+\begin{lemma}[Exact algebraic anchoring identities]
+Let $G = (X, Y, A, B, \mu, V)$ have finite or countable $X, Y$, finite $A, B$, and $V \in [0, 1]$, and let $\alpha \in (0, 1)$. Then:
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+\item The support $H_\perp$ of $\mu_\perp$ is connected, and
+\[
+\sigma_2(\mu_\perp) = (1 - \alpha)\,\sigma_2^{\mathrm{full}}(\mu) \le 1 - \alpha,
+\tag{6.9}
+\]
+so $\kappa_{\mu_\perp}^{\mathrm{spec}} = \frac{2}{1 - (1-\alpha)\sigma_2^{\mathrm{full}}(\mu)} \le \frac{2}{\alpha}$ (with $\kappa_{\mu_\perp}^{\mathrm{spec}} = 2$ when $\sigma_2^{\mathrm{full}}(\mu) = 0$).
+\item The commuting-operator value shifts affinely:
+\[
+\omega_{\mathrm{qc}}(G_\perp) = 1 - (1 - \alpha)^2\bigl(1 - \omega_{\mathrm{qc}}(G)\bigr).
+\tag{6.10}
+\]
+\end{enumerate}
+\end{lemma}
+
+We prove Lemma~6.4 in Appendix~\ref{app:transfer}.
+
+\begin{proof}[Proof of Theorem 1.2]
+In each part we plug the matching estimate for $\kappa_\mu^{\mathrm{spec}}$ into~(6.7) from Theorem~1.1:
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+\item \emph{(Free games.)} Suppose $\mu = \mu_X \times \mu_Y$. Then the support $H$ is a single product component, and any mean-zero functions $g$ and $h$ satisfy
+\[
+\mathbb{E}_\mu\bigl[g(X)h(Y)\bigr]
+= \mathbb{E}_{\mu_X}[g]\,\mathbb{E}_{\mu_Y}[h] = 0.
+\]
+Hence $\sigma_2(\mu) = 0$. The spectral constant is $0$ when $|H| = 1$ and $2$ when $|H| > 1$, so $\kappa_\mu^{\mathrm{spec}} \le 2$ and $1 + 8\kappa_\mu^{\mathrm{spec}} \le 17$. From~(6.7) we obtain, for all $0 < \delta < 1 - v$, all $k \ge 1$, and every commuting-operator strategy for $G^{\otimes k}$,
+\[
+\Pr\bigl[W_k \ge \lceil (v + \delta) k \rceil\bigr] \le \exp\!\left(-\frac{\delta^3 k}{2176(1 + \log d)}\right).
+\tag{6.13}
+\]
+
+\item \emph{($\alpha$-anchored games.)} Here we take $G_0$ with $\omega_{\mathrm{qc}}(G_0) < 1$ and $\alpha \in (0, 1)$. By Lemma~6.4(1) we have $\kappa_{\mu_\perp}^{\mathrm{spec}} \le 2/\alpha$, so $1 + 8\kappa_{\mu_\perp}^{\mathrm{spec}} \le (\alpha + 16)/\alpha$. We put $v_\perp := \omega_{\mathrm{qc}}(G_\perp) = 1 - (1-\alpha)^2(1 - \omega_{\mathrm{qc}}(G_0)) < 1$, and from~(6.7) applied to $G_\perp^{\otimes k}$ we obtain, for all $0 < \delta < 1 - v_\perp$, $k \ge 1$, and every commuting-operator strategy for $G_\perp^{\otimes k}$,
+\[
+\Pr\bigl[W_k \ge \lceil (v_\perp + \delta) k \rceil\bigr] \le \exp\!\left(-\frac{\alpha\,\delta^3 k}{128(\alpha + 16)(1 + \log d)}\right) \le \exp\!\left(-\frac{\alpha\,\delta^3 k}{2176(1 + \log d)}\right).
+\tag{6.14}
+\]
+
+\item \emph{(Spectral-expander support games.)} Suppose every non-singleton component $H_j$ of $\mu$ satisfies $\sigma_2(\mu_j) \le 1 - \gamma$ for some $\gamma \in (0, 1]$. Then $\kappa_\mu^{\mathrm{spec}} \le 2/\gamma$ and $1 + 8\kappa_\mu^{\mathrm{spec}} \le (\gamma + 16)/\gamma$, so by~(6.7) we have, for all $0 < \delta < 1 - v$, $k \ge 1$, and every commuting-operator strategy for $G^{\otimes k}$,
+\[
+\Pr\bigl[W_k \ge \lceil (v + \delta) k \rceil\bigr] \le \exp\!\left(-\frac{\gamma\,\delta^3 k}{128(\gamma + 16)(1 + \log d)}\right) \le \exp\!\left(-\frac{\gamma\,\delta^3 k}{2176(1 + \log d)}\right).
+\tag{6.15}
+\]
+\end{enumerate}
+
+None of the three decay rates depends on $|X|$, $|Y|$, or $\mu_{\min}$. As $\delta \uparrow 1 - v$ (or $\delta \uparrow 1 - v_\perp$ in the anchored case), we recover the matching all-wins parallel repetition bounds.
+\end{proof}
+
+
+\section{Amplification, Extensions, and the Correlated-Sampler Barrier}
+
+\subsection{Two-sided error amplification}
+
+To prove Theorem~1.3 we pair Hoeffding's inequality~\cite{Hoe63} for completeness (where the constants are $8$ and $128$) with Theorem~1.1 and Lemma~6.4(1) for soundness. That gives $1024$ for unanchored games and $2162688 = 4224 \cdot 512$ at $\alpha = 1/2$, since $\Delta_\perp = \Delta/4$ and $\kappa_{\mu_\perp}^{\mathrm{spec}} \le 4$. Private-coin verifiers are $[0, 1]$-valued round payoffs. When we set $k(n) = \lceil 2162688\,\Delta(n)^{-3}(1+L(n))\,n\rceil$ we drive both errors below $2^{-n}$ in polynomial time, and we give the full proof in Appendix~\ref{app:amplification-extensions}.
+
+\subsection{Countable questions and real payoffs}
+
+For Theorem~1.4, none of cyclic separable reduction, pointed infinite tensor products, $\varepsilon$-regularized Fatou purification, Douglas transport, the exposure telescope, or the two-projections Poincar\'e bound requires finite $X, Y$ when $\sup_{|H_j|>1} \sigma_2(\mu_j) < 1$, so we apply the exact same proof to countable question sets. When payoffs are in $[0, 1]$ we adjoin conditionally independent Bernoulli indicators so that Propositions~5.3 and~6.3 hold with the same constant, and we prove sharpness in part~(3) inside Proposition~5.2(2). We collect the complete proof in Appendix~\ref{app:amplification-extensions}.
+
+\subsection{The correlated-sampler barrier}
+
+To show why we stay in Hilbert space rather than importing finite-dimensional correlated samplers, we record the obstruction that comes from the $\mathrm{MIP}^* = \mathrm{RE}$ separation $\omega^*(G_{\mathrm{SEP}}) < \omega_{\mathrm{qc}}(G_{\mathrm{SEP}})$~\cite[Theorem~12.10]{JNVWY20}.
+
+\begin{proposition}[Correlated-sampler obstruction in the commuting-operator model]
+Let $G$ be a finite game with $\omega^*(G) < \omega_{\mathrm{qc}}(G)$ (for instance $G_{\mathrm{SEP}}$ of~\cite[Theorem~12.10]{JNVWY20}). Suppose a single-game extraction scheme maps every commuting-operator strategy on $G^{\otimes k}$ and tested event $E_C$ with cost $\tau(C)$ to a strategy for $G$ whose correlation table lies in $C_{qa}$ and whose winning probability is within $\epsilon(\tau(C))$ of the average untested win rate $\bar{s}(C)$. Then
+\[
+\liminf_{\tau \downarrow 0^+} \epsilon(\tau) \ge \omega_{\mathrm{qc}}(G) - \omega^*(G) > 0.
+\]
+\end{proposition}
+
+\begin{proof}
+Since Alice and Bob apply local channels to their shared resource state as their only shared quantum input, the dual (Heisenberg-picture) channels pull their answer POVMs back to local POVMs on the resource spaces. The resulting single-game correlation table therefore lies in $C_{qa}$ and wins $G$ with probability at most $\omega^*(G)$. Since $|A| = |B| = 1$ allows only one correlation table, from $\omega^*(G) < \omega_{\mathrm{qc}}(G)$ it follows that $d = |A||B| > 1$.
+
+Here we write $v := \omega_{\mathrm{qc}}(G) > \omega^*(G)$. Every $p \in (\omega^*(G), v)$ is attained by some commuting-operator strategy for $G$: we pick a deterministic classical strategy $\mathcal{S}_0$ whose win probability is $p_- \le \omega^*(G) < p$ and a commuting-operator strategy $\mathcal{S}_1$ whose win probability is $p_+ \in (p, v]$, and we set $\beta := (p - p_-)/(p_+ - p_-) \in (0, 1)$. On $\mathcal{H}_0 \oplus \mathcal{H}_1$ the direct-sum strategy with state $\sqrt{1 - \beta}\,\psi_0 \oplus \sqrt{\beta}\,\psi_1$ and block-diagonal commuting POVMs has win probability $p$.
+
+For $\tau = 0$ we choose any $p_0 \in (\omega^*(G), v)$ and take $C = \emptyset$ in $\mathcal{S}_{p_0}^{\otimes k}$. Then $\tau = 0$ and $\bar{s} = p_0$, hence $p_0 - \epsilon(0) \le \omega^*(G)$. When we let $p_0 \uparrow v$ we deduce $\epsilon(0) \ge v - \omega^*(G)$.
+
+Next we take $t > 0$ small enough that $v e^{-t} > \omega^*(G)$ and we set
+\[
+n := \left\lfloor \frac{\log(d / v)}{t} \right\rfloor + 1 \ge 1, \qquad p(t) := d e^{-n t}.
+\]
+Since $d \ge 2 > 1 \ge v > 0$, we have $\log(d / v) > 0$, hence $\log(d / v) < n t \le \log(d / v) + t$, which means $v e^{-t} \le p(t) < v$. Thus $p(t) \in (\omega^*(G), v)$, and we may choose a commuting-operator strategy $\mathcal{S}_{p(t)}$ with win probability $p(t)$. Now we apply the extraction to $\mathcal{S}_{p(t)}^{\otimes k}$ with $k := n + 1 \ge 2$ and $C := \{1\}$. By independence across coordinates we have $p_C = p(t) > 0$, $\bar{s} = p(t)$, and
+\[
+\tau(C) = \frac{\log\bigl(d / p(t)\bigr)}{k - 1} = \frac{n t}{n} = t.
+\]
+Hence $p(t) - \epsilon(t) \le \omega^*(G)$, and thus $\epsilon(t) \ge p(t) - \omega^*(G) \ge v e^{-t} - \omega^*(G)$ for all small $t > 0$. As $t \downarrow 0^+$ we conclude that $\liminf_{t \downarrow 0^+} \epsilon(t) \ge v - \omega^*(G)$.
+\end{proof}
+
+
+\begin{remark}[Why mean-vector extraction bypasses the barrier]
+In Proposition~5.3 we never rebuild the conditioned purifications $\Psi_{i,r,z}$ from a finite-dimensional resource state. Instead we keep the original commuting algebras $(\mathcal{M}_A^0, \mathcal{M}_B^0)$ inside the transported POVMs of $\Xi_j$ and we average $\Psi_{i,r,z}$ in Hilbert space, where the variance cost depends on $\mu$ only through $(1 - \sigma_2(\mu_j))^{-1}$.
+\end{remark}
+
+\section{Discussion}
+
+Since we work in Hilbert space through cyclic separable reduction, $\varepsilon$-regularized Fatou purification, Douglas transport, and mean-vector Pythagorean extraction, we need no partial traces, Uhlmann purifications, finite-tracial closure, or correlated samplers. Here we prove cubic $\delta^3$ threshold concentration for all finite commuting-operator games (as well as countable-question games with $\kappa_\mu^{\mathrm{spec}} < \infty$ and $[0, 1]$-valued payoffs), question-size-independent cubic bounds for free, anchored, and expander games, and $O(\Delta^{-3})$ two-sided amplification for $\mathsf{MIP}^{\mathrm{co}}(2, 1)$. Three open questions remain.
+
+\needspace{5\baselineskip}
+\par\medskip\noindent\textbf{Open Question 8.1 (Removing the spectral factor).}
+\par\nopagebreak\noindent
+Finite-tracial closure gives distribution-independent cubic all-wins bounds and fifth-power $\delta^5/[\varepsilon^2(\varepsilon+h)]$ threshold bounds for finite Boolean commuting-operator games~\cite[\S\S6.2--6.3]{San26}. In Theorem~1.1 we reach the cubic $\delta^3$ exponent across all Hilbert spaces, but we keep $\kappa_\mu^{\mathrm{spec}} = \sup_{|H_j|>1} 2/(1 - \sigma_2(\mu_j))$. Can we remove $(1 - \sigma_2(\mu_j))^{-1}$ for arbitrary unanchored commuting-operator games and still keep the cubic $\delta^3$ exponent, even for countable $X, Y$ or $[0,1]$-valued payoffs?
+
+\needspace{5\baselineskip}
+\par\medskip\noindent\textbf{Open Question 8.2 (Quadratic threshold rates).}
+\par\nopagebreak\noindent
+On disjoint-block and projection commuting-operator games the all-wins bound $\exp(-\Omega(\varepsilon^2 k))$ of~\cite[Theorem~A]{San26} is quadratic in $\varepsilon$ (optimal up to constants on the disjoint-block class), yet general threshold bounds for $\omega^*$ and $\omega_{\mathrm{qc}}$ are at cubic $\delta^3$ (Theorem~1.1) or fifth-power $\delta^5$~\cite{Ope26b,San26}. Can we prove quadratic $\delta^2$ threshold concentration above $\omega_{\mathrm{qc}}(G)$ for every commuting-operator projection game, or for every free commuting-operator game?
+
+\needspace{5\baselineskip}
+\par\medskip\noindent\textbf{Open Question 8.3 (Multiplayer games).}
+\par\nopagebreak\noindent
+When we have $p \ge 3$ mutually commuting von Neumann algebras $\mathcal{M}_1, \dots, \mathcal{M}_p \subseteq \mathcal{B}(\mathcal{H})$, both $\varepsilon$-regularized Fatou purification and Douglas transport are already available, and only Lemma~5.1 uses the bipartite gap $1 - \sigma_2(\mu_j)$. Can we extend mean-vector extraction via $p$-partite connected-hypergraph spectral invariants~\cite{DHVY17,WP26} so that we prove exponential threshold repetition for general $p$-player commuting-operator games?
+
+\appendix
+
+\section{Proofs of the Foundational Reductions and Operator-Algebraic Transport Lemmas}
+\label{app:foundations}
+
+\begin{proof}[Proof of Lemma 2.1]
+Here we write $\mathcal{A}_0, \mathcal{B}_0 \subseteq \mathcal{B}(\mathcal{H})$ for the unital $C^*$-algebras that are generated by the countable families
+\[
+\{I_{\mathcal{H}}\} \cup \{M_{x,a} : x \in X^k,\; a \in A^k\},
+\qquad
+\{I_{\mathcal{H}}\} \cup \{N_{y,b} : y \in Y^k,\; b \in B^k\}.
+\]
+Since both generating sets are countable, $\mathcal{A}_0$ and $\mathcal{B}_0$ are norm-separable. Every generator is self-adjoint, and since $[M_{x,a}, N_{y,b}] = 0$ for all $x, y, a, b$, we see that every $u \in \mathcal{A}_0$ commutes with every $v \in \mathcal{B}_0$. Now we set
+\[
+\mathcal{H}_0 := \overline{\operatorname{span}}\{uv\psi :
+u \in \mathcal{A}_0,\; v \in \mathcal{B}_0\} \subseteq \mathcal{H},
+\]
+and we choose countable norm-dense subsets $D_A \subset \mathcal{A}_0$ and $D_B \subset \mathcal{B}_0$. The rational-complex linear span of $\{uv\psi : u \in D_A, v \in D_B\}$ is countable and dense in $\mathcal{H}_0$, hence $\mathcal{H}_0$ is separable. Since $I_{\mathcal{H}} \in \mathcal{A}_0 \cap \mathcal{B}_0$, we have $\psi \in \mathcal{H}_0$. Both $\mathcal{A}_0$ and $\mathcal{B}_0$ are closed under products and adjoints and commute with each other, so every $u \in \mathcal{A}_0$ and $v \in \mathcal{B}_0$ leaves $\mathcal{H}_0$ invariant, and $\mathcal{H}_0$ reduces both algebras. Next we define the restricted von Neumann algebras
+\[
+\begin{aligned}
+\mathcal{M}_A^0 &:= (\mathcal{A}_0|_{\mathcal{H}_0})''
+  \subseteq \mathcal{B}(\mathcal{H}_0), \\
+\mathcal{M}_B^0 &:= (\mathcal{B}_0|_{\mathcal{H}_0})''
+  \subseteq \mathcal{B}(\mathcal{H}_0).
+\end{aligned}
+\]
+Since $\mathcal{A}_0|_{\mathcal{H}_0}$ and $\mathcal{B}_0|_{\mathcal{H}_0}$ commute, we have $\mathcal{B}_0|_{\mathcal{H}_0} \subseteq (\mathcal{A}_0|_{\mathcal{H}_0})' = (\mathcal{M}_A^0)'$, and by weak closure of $(\mathcal{M}_A^0)'$ we deduce
+\[
+\mathcal{M}_B^0
+= (\mathcal{B}_0|_{\mathcal{H}_0})''
+\subseteq (\mathcal{M}_A^0)'.
+\]
+Each $M_{x,a}^0$ is positive, sums to $I_{\mathcal{H}_0}$ over $a \in A^k$, and is in $\mathcal{M}_A^0$; the same is true for $N_{y,b}^0$ and $\mathcal{M}_B^0$. On $\mathcal{H}_0$ these restrictions agree with $M_{x,a}$ and $N_{y,b}$, hence every expectation $\langle \psi, M_{x,a} N_{y,b} \psi \rangle$ is unchanged.
+\end{proof}
+
+\begin{proof}[Proof of Lemma 2.2]
+For any fixed $\varepsilon > 0$ and each $j \in \mathcal{J}$, we pick a commuting-operator strategy $\mathcal{S}_j = (\mathcal{H}_j, \psi_j, \{M^{(j)}_{x,a}\}, \allowbreak \{N^{(j)}_{y,b}\})$ for $G_j$ with $\omega(G_j; \mathcal{S}_j) \ge \omega_{\mathrm{qc}}(G_j) - \varepsilon$.
+
+Here we combine $\{\mathcal{H}_j\}_{j \in \mathcal{J}}$ via the pointed Hilbert-space tensor product $\mathcal{H} := \bigotimes_{j \in \mathcal{J}} (\mathcal{H}_j, \psi_j)$. This is the ordinary finite tensor product when $\mathcal{J}$ is finite, and von Neumann's infinite tensor product \cite{vN39} when $\mathcal{J}$ is countably infinite.
+
+For each finite subset $F \subseteq \mathcal{J}$ we set $\mathcal{H}_F := \bigotimes_{j \in F} \mathcal{H}_j$ (with $\mathcal{H}_\emptyset := \mathbb{C}$). For finite subsets $F_1 \subseteq F_2 \subseteq \mathcal{J}$, the linear map
+\[
+\iota_{F_2, F_1} : \mathcal{H}_{F_1} \longrightarrow \mathcal{H}_{F_2}, \qquad \xi \longmapsto \xi \otimes \Bigl(\bigotimes_{j \in F_2 \setminus F_1} \psi_j\Bigr),
+\]
+is an isometry since $\|\psi_j\| = 1$ for all $j$, and these maps satisfy
+\[
+\iota_{F_3, F_2} \circ \iota_{F_2, F_1} = \iota_{F_3, F_1}, \qquad
+\iota_{F, F} = \mathrm{id}_{\mathcal{H}_F}.
+\]
+We take $\mathcal{H}$ to be the Hilbert-space completion of the algebraic inductive limit $\varinjlim_F \mathcal{H}_F$, with canonical isometric embeddings $\iota_F : \mathcal{H}_F \hookrightarrow \mathcal{H}$, and we define the unit vector
+\[
+\psi := \iota_\emptyset(1)
+= \iota_F\!\Bigl(\bigotimes_{j \in F} \psi_j\Bigr) \in \mathcal{H}.
+\]
+For $j_0 \in \mathcal{J}$ and $T \in \mathcal{B}(\mathcal{H}_{j_0})$, we let $\pi_{j_0}(T)$ act on each $\iota_F(\mathcal{H}_F)$ with finite $F \ni j_0$ as $T$ on the $j_0$-th factor and as $I_{\mathcal{H}_j}$ on every $j \in F \setminus \{j_0\}$. Whenever $j_0 \in F_1 \subseteq F_2$, this action commutes with $\iota_{F_2, F_1}$ and has norm $\|T\|$ on the dense subspace $\bigcup_{F \ni j_0} \iota_F(\mathcal{H}_F)$, hence it extends uniquely to a unital $^*$-homomorphism
+\[
+\pi_{j_0} : \mathcal{B}(\mathcal{H}_{j_0})
+\longrightarrow \mathcal{B}(\mathcal{H}).
+\]
+When we check on finite tensor spaces $\mathcal{H}_F$ and pass to $\mathcal{H}$ by density, we obtain:
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+\item $[\pi_{j_1}(T_1), \pi_{j_2}(T_2)] = 0$ whenever $j_1 \neq j_2$;
+\item $[\pi_{j_0}(T_1), \pi_{j_0}(T_2)] = \pi_{j_0}([T_1, T_2])$;
+\item $\langle \psi, \pi_{j_0}(T) \psi \rangle_{\mathcal{H}} = \langle \psi_{j_0}, T \psi_{j_0} \rangle_{\mathcal{H}_{j_0}}$ for every $T \in \mathcal{B}(\mathcal{H}_{j_0})$.
+\end{enumerate}
+
+Now we choose default answers $a^* \in A$ and $b^* \in B$. For $x \in X$, $a \in A$, $y \in Y$, and $b \in B$ we set
+\[
+M_{x,a} := \begin{cases}
+\pi_{j_A(x)}\bigl(M^{(j_A(x))}_{x,a}\bigr), & \mu_X(x) > 0, \\
+\mathbf{1}_{a = a^*}\, I_{\mathcal{H}}, & \mu_X(x) = 0,
+\end{cases}
+\qquad
+N_{y,b} := \begin{cases}
+\pi_{j_B(y)}\bigl(N^{(j_B(y))}_{y,b}\bigr), & \mu_Y(y) > 0, \\
+\mathbf{1}_{b = b^*}\, I_{\mathcal{H}}, & \mu_Y(y) = 0.
+\end{cases}
+\]
+Because each $\pi_j$ is a unital $^*$-homomorphism, both $\{M_{x,a}\}_{a \in A}$ and $\{N_{y,b}\}_{b \in B}$ are POVMs on $\mathcal{H}$. To check $[M_{x,a}, N_{y,b}] = 0$, observe that a zero marginal makes the corresponding operator a scalar multiple of $I_{\mathcal{H}}$. When both marginals are positive, property~(1) gives commutation for $j_A(x) \neq j_B(y)$, while for $j_A(x) = j_B(y) = j$ property~(2) gives
+\[
+[M_{x,a}, N_{y,b}]
+= \pi_j\bigl([M^{(j)}_{x,a}, N^{(j)}_{y,b}]\bigr) = 0.
+\]
+For every $(x, y) \in H_j$, we have $j_A(x) = j_B(y) = j$, so property~(3) gives
+\[
+\langle \psi, M_{x,a} N_{y,b} \psi \rangle_{\mathcal{H}} = \langle \psi, \pi_j(M^{(j)}_{x,a} N^{(j)}_{y,b}) \psi \rangle_{\mathcal{H}} = \langle \psi_j, M^{(j)}_{x,a} N^{(j)}_{y,b} \psi_j \rangle_{\mathcal{H}_j}.
+\]
+
+Summing over $j \in \mathcal{J}$ and $(x, y) \in H_j$ with $\mu(x, y) = \lambda_j \mu_j(x, y)$ gives
+\[
+\omega_{\mathrm{qc}}(G) \ge \omega(G; \mathcal{S}) = \sum_{j \in \mathcal{J}} \lambda_j \omega(G_j; \mathcal{S}_j) \ge \sum_{j \in \mathcal{J}} \lambda_j \omega_{\mathrm{qc}}(G_j) - \varepsilon.
+\]
+
+Letting $\varepsilon \downarrow 0^+$ completes the proof.
+\end{proof}
+
+\begin{proof}[Proof of Lemma 2.3]
+Fix $k \ge 1$ and any commuting-operator strategy $\mathcal{S} = (\mathcal{H}, \psi, \{M_{x,a}\}, \{N_{y,b}\})$ for $k$ repetitions of $G$. Pick an integer $N \ge 1$ with $K := N k \ge k_0$. Form the $N$-fold Hilbert-space tensor power $\mathcal{S}^{\otimes N}$ on $\mathcal{H}^{\otimes N}$ with unit vector $\psi^{\otimes N}$ and block-product POVMs
+\[
+M_{(x^{(1)},\dots,x^{(N)}), (a^{(1)},\dots,a^{(N)})}^{(N)} := \bigotimes_{t=1}^N M_{x^{(t)}, a^{(t)}}, \qquad N_{(y^{(1)},\dots,y^{(N)}), (b^{(1)},\dots,b^{(N)})}^{(N)} := \bigotimes_{t=1}^N N_{y^{(t)}, b^{(t)}}.
+\]
+
+Both families are POVMs on $\mathcal{H}^{\otimes N}$, and they commute because
+\[
+\Bigl(\bigotimes_{t=1}^N M_{x^{(t)}, a^{(t)}}\Bigr)\Bigl(\bigotimes_{t=1}^N N_{y^{(t)}, b^{(t)}}\Bigr) = \bigotimes_{t=1}^N \bigl(M_{x^{(t)}, a^{(t)}} N_{y^{(t)}, b^{(t)}}\bigr) = \bigotimes_{t=1}^N \bigl(N_{y^{(t)}, b^{(t)}} M_{x^{(t)}, a^{(t)}}\bigr).
+\]
+
+Under $\mathcal{S}^{\otimes N}$, the $N$ blocks of $k$ coordinates have independent win sums $W_k^{(1)}, \dots, W_k^{(N)}$, each with the same law as $W_k$ under $\mathcal{S}$, and $W_{Nk} = \sum_{t=1}^N W_k^{(t)}$. Set $p_H := \Pr_{\mathcal{S}}[W_k \ge q k]$ (respectively $\Pr_{\mathcal{S}}[W_k \ge \lceil q k \rceil]$). The event that every block meets the threshold has probability $p_H^N$ and implies $W_{Nk} \ge N q k = q K$ (respectively $W_{Nk} \ge N \lceil q k \rceil \ge \lceil q N k \rceil = \lceil q K \rceil$). Applying the hypothesis at $K = N k \ge k_0$ gives $p_H^N \le e^{-c N k}$, and taking $N$-th roots gives $p_H \le e^{-c k}$.
+\end{proof}
+
+\begin{proof}[Proof of Lemma 3.1]
+\emph{(1)} Fix $h \in \mathcal{H}_0$, let $E_T$ be the spectral measure of $T$ on $[0, 1]$, and put $\mu_{T, h}(dt) := \langle h, E_T(dt) h \rangle$. The integrand $t^2 / (t + s)^2$ is nonnegative on $[0, 1] \times (0, \infty)$ and vanishes at $t = 0$. The spectral theorem and Tonelli's theorem then imply
+\[
+\int_0^\infty \|T(T + s I)^{-1} h\|^2\,ds = \int_{[0, 1]} \left(\int_0^\infty \frac{t^2}{(t + s)^2}\,ds\right) \mu_{T, h}(dt) = \int_{[0, 1]} t\,\mu_{T, h}(dt) = \langle h, T h \rangle.
+\]
+We get $F_T h \in L^2((0, \infty), ds; \mathcal{H}_0)$ with $\|F_T h\|^2 = \langle h, T h \rangle \le \|h\|^2$, and polarization gives $F_T^* F_T = T$.
+
+\emph{(2)} On $[0, 1]$ we have $\|A_j\| \le 1$ and $|f(t)| \le e^{-1}$, so both $B = \sum_{j \in \mathcal{I}} q_j A_j$ and $\sum_{j \in \mathcal{I}} q_j f(A_j)$ converge absolutely in operator norm. Write
+\[
+D_j := A_j - B \qquad (j \in \mathcal{I}).
+\]
+Each $D_j$ is self-adjoint with $\|D_j\| \le 1$, and $\sum_{j \in \mathcal{I}} q_j D_j = 0$ in operator norm. Fix $\varepsilon \in (0, 1]$ and form the regularized positive operators
+\[
+A_j^{(\varepsilon)} := A_j + \varepsilon I_{\mathcal{H}_0}, \qquad B^{(\varepsilon)} := B + \varepsilon I_{\mathcal{H}_0}.
+\]
+They satisfy $\varepsilon I \preceq A_j^{(\varepsilon)}, B^{(\varepsilon)} \preceq 2 I$, $A_j^{(\varepsilon)} - B^{(\varepsilon)} = D_j$, and $\sum_{j \in \mathcal{I}} q_j A_j^{(\varepsilon)} = B^{(\varepsilon)}$.
+
+On the scalar interval $[\varepsilon, 2]$, the elementary integral representation
+\[
+f(t) = t \log t = \int_0^\infty \left(\frac{t}{1 + s} - \frac{t}{t + s}\right) ds = \int_0^\infty \frac{t(t - 1)}{(1 + s)(t + s)}\,ds
+\]
+has integrand bounded in magnitude by $\frac{2}{(1 + s)(\varepsilon + s)} \in L^1((0, \infty), ds)$ uniformly in $t \in [\varepsilon, 2]$. For any $T \succeq \varepsilon I$, the resolvent map $s \mapsto (T + s I)^{-1}$ is norm-continuous on $(0, \infty)$. The $q_j$-weighted series converges uniformly on compact subintervals of $(0, \infty)$. The operator integrand is therefore norm-continuous on $(0, \infty)$, takes values in a separable closed subspace of $\mathcal{B}(\mathcal{H}_0)$, and has norm at most $\frac{4}{(1 + s)(\varepsilon + s)} \in L^1((0, \infty), ds)$. By continuous functional calculus and dominated convergence for Bochner integrals,
+\[
+\sum_{j \in \mathcal{I}} q_j f(A_j^{(\varepsilon)}) - f(B^{(\varepsilon)}) = \int_0^\infty \sum_{j \in \mathcal{I}} q_j \left(\frac{A_j^{(\varepsilon)}}{1 + s} - \frac{A_j^{(\varepsilon)}}{A_j^{(\varepsilon)} + s I} - \frac{B^{(\varepsilon)}}{1 + s} + \frac{B^{(\varepsilon)}}{B^{(\varepsilon)} + s I}\right) ds.
+\]
+
+The terms with denominator $1 + s$ cancel identically since $\sum_{j \in \mathcal{I}} q_j A_j^{(\varepsilon)} = B^{(\varepsilon)}$. From $T(T + s I)^{-1} = I - s(T + s I)^{-1}$ we simplify the integrand to
+\[
+s \sum_{j \in \mathcal{I}} q_j \bigl((A_j^{(\varepsilon)} + s I)^{-1} - (B^{(\varepsilon)} + s I)^{-1}\bigr).
+\]
+Here we put $R_{A_j} := (A_j^{(\varepsilon)} + s I)^{-1}$ and $R_B := (B^{(\varepsilon)} + s I)^{-1}$. From the two first-order resolvent identities $R_{A_j} - R_B = -R_B D_j R_{A_j}$ and $R_{A_j} = R_B - R_{A_j} D_j R_B$ we get the symmetric second-order identity
+\[
+R_{A_j} - R_B = -R_B D_j R_B + R_B D_j R_{A_j} D_j R_B.
+\]
+When we multiply on the left and right by $R_B$ and sum over $j \in \mathcal{I}$, the linear term vanishes since $\sum_{j \in \mathcal{I}} q_j D_j = 0$ in norm. For the quadratic term, from $\|R_B\| \le (\varepsilon + s)^{-1}$, $\|s R_{A_j}\| \le 1$, and $\|D_j\| \le 1$ we get $\|s R_B D_j R_{A_j} D_j R_B\| \le (\varepsilon + s)^{-2} \in L^1((0, \infty), ds)$ uniformly in $j$, so we are left with
+\[
+\sum_{j \in \mathcal{I}} q_j f(A_j^{(\varepsilon)}) - f(B^{(\varepsilon)}) = \int_0^\infty s \sum_{j \in \mathcal{I}} q_j (B^{(\varepsilon)} + s I)^{-1} D_j (A_j^{(\varepsilon)} + s I)^{-1} D_j (B^{(\varepsilon)} + s I)^{-1}\,ds.
+\]
+
+On the other hand, for every $s > 0$ and $j \in \mathcal{I}$ the resolvent identity reads
+\[
+\begin{aligned}
+A_j^{(\varepsilon)}(A_j^{(\varepsilon)} + s I)^{-1} - B^{(\varepsilon)}(B^{(\varepsilon)} + s I)^{-1}
+&= -s\bigl((A_j^{(\varepsilon)} + s I)^{-1} - (B^{(\varepsilon)} + s I)^{-1}\bigr) \\
+&= s (A_j^{(\varepsilon)} + s I)^{-1} D_j (B^{(\varepsilon)} + s I)^{-1}.
+\end{aligned}
+\]
+Since $A_j^{(\varepsilon)} \succeq \varepsilon I \succ 0$, by scalar functional calculus on $t \ge \varepsilon > 0$ we turn $\frac{s}{(t + s)^2} \le \frac{1}{t + s}$ into $s (A_j^{(\varepsilon)} + s I)^{-2} \preceq (A_j^{(\varepsilon)} + s I)^{-1}$. By conjugating with $D_j (B^{(\varepsilon)} + s I)^{-1}$ we see that, for every $s > 0$ and $j \in \mathcal{I}$,
+\[
+s^2 (B^{(\varepsilon)} + s I)^{-1} D_j (A_j^{(\varepsilon)} + s I)^{-2} D_j (B^{(\varepsilon)} + s I)^{-1} \preceq s (B^{(\varepsilon)} + s I)^{-1} D_j (A_j^{(\varepsilon)} + s I)^{-1} D_j (B^{(\varepsilon)} + s I)^{-1}.
+\]
+Now we evaluate on any $h \in \mathcal{H}_0$, weight by $q_j > 0$, sum over $j \in \mathcal{I}$, and integrate over $s \in (0, \infty)$, so by Tonelli's theorem for nonnegative integrands we get
+\[
+\int_0^\infty \sum_{j \in \mathcal{I}} q_j \bigl\|A_j^{(\varepsilon)}(A_j^{(\varepsilon)} + s I)^{-1} h - B^{(\varepsilon)}(B^{(\varepsilon)} + s I)^{-1} h\bigr\|^2 ds \le \Bigl\langle h,\; \Bigl(\sum_{j \in \mathcal{I}} q_j f(A_j^{(\varepsilon)}) - f(B^{(\varepsilon)})\Bigr) h \Bigr\rangle.
+\]
+
+Now we let $\varepsilon \downarrow 0^+$. Since $f$ is continuous on the compact interval $[0, 2]$, it is uniformly continuous there, so $\omega_f(\varepsilon) := \sup_{t \in [0, 1]} |f(t + \varepsilon) - f(t)| \to 0$. By functional calculus we have $\|f(T + \varepsilon I) - f(T)\| \le \omega_f(\varepsilon)$ for every effect $T$. On the right-hand side both terms converge in operator norm:
+\[
+\Bigl\|\sum_{j \in \mathcal{I}} q_j f(A_j^{(\varepsilon)}) - \sum_{j \in \mathcal{I}} q_j f(A_j)\Bigr\| \le \omega_f(\varepsilon) \longrightarrow 0, \qquad \|f(B^{(\varepsilon)}) - f(B)\| \le \omega_f(\varepsilon) \longrightarrow 0.
+\]
+On the left-hand side every fixed $s > 0$ and every effect $T$ satisfy the resolvent bound
+\[
+\bigl\|T^{(\varepsilon)}(T^{(\varepsilon)} + s I)^{-1} - T(T + s I)^{-1}\bigr\| = \bigl\|\varepsilon s (T + \varepsilon I + s I)^{-1}(T + s I)^{-1}\bigr\| \le \frac{\varepsilon s}{(s + \varepsilon) s} \le \frac{\varepsilon}{s} \xrightarrow{\varepsilon \downarrow 0^+} 0.
+\]
+
+For each $(j, s) \in \mathcal{I} \times (0, \infty)$ we set $g_\varepsilon(j, s) := \|A_j^{(\varepsilon)}(A_j^{(\varepsilon)} + s I)^{-1} h - B^{(\varepsilon)}(B^{(\varepsilon)} + s I)^{-1} h\|^2$ and $g_0(j, s) := \|A_j(A_j + s I)^{-1} h - B(B + s I)^{-1} h\|^2$, so $g_\varepsilon(j, s) \to g_0(j, s)$ pointwise as $\varepsilon \downarrow 0^+$. By Fatou's lemma on $\mathcal{I} \times (0, \infty)$ with the product measure $(\sum_j q_j \delta_j) \otimes ds$ and Tonelli's theorem, we obtain
+\[
+\begin{aligned}
+\sum_{j \in \mathcal{I}} q_j \|(F_{A_j} - F_B) h\|^2
+&= \int_0^\infty \sum_{j \in \mathcal{I}} q_j g_0(j, s)\,ds \\
+&\le \liminf_{\varepsilon \downarrow 0^+} \int_0^\infty \sum_{j \in \mathcal{I}} q_j g_\varepsilon(j, s)\,ds
+\le \Bigl\langle h,\; \Bigl(\sum_{j \in \mathcal{I}} q_j f(A_j) - f(B)\Bigr) h \Bigr\rangle.
+\end{aligned}
+\]
+By Part (1) we have $\|F_{A_j} - F_B\| \le \|F_{A_j}\| + \|F_B\| \le 2$, so each summand obeys $q_j\|(F_{A_j} - F_B)^*(F_{A_j} - F_B)\| \le 4 q_j$. Thus the left-hand series converges absolutely in operator norm (and in the strong operator topology), which proves the operator inequality.
+\end{proof}
+
+\begin{proof}[Proof of Lemma 3.3]
+Here we build $\{\widetilde{G}_a\}_{a \in A}$, as the construction of $\{\widetilde{H}_b\}_{b \in B}$ is symmetric. We write $\Pi_T$ for the orthogonal projection of $\mathcal{H}_0$ onto $\overline{\operatorname{ran}(T)} = \overline{\operatorname{ran}(T^{1/2})} = (\ker T)^\perp$.
+
+\emph{Douglas contractions in $\mathcal{M}_A^0$.} For each $a \in A$, from $0 \preceq G_a \preceq T$ we have $\|G_a^{1/2} h\|^2 = \langle h, G_a h \rangle \le \langle h, T h \rangle = \|T^{1/2} h\|^2$ for every $h \in \mathcal{H}_0$, so the linear map $R_a(T^{1/2} h) := G_a^{1/2} h$ is well-defined and contractive on $\operatorname{ran}(T^{1/2})$. By extending it continuously to $\overline{\operatorname{ran}(T)}$ and setting $R_a := 0$ on $\ker(T)$, we get a bounded contraction $R_a \in \mathcal{B}(\mathcal{H}_0)$ with $R_a T^{1/2} = G_a^{1/2}$ and $R_a(I - \Pi_T) = 0$. Now we put $C_a := R_a^* R_a \in \mathcal{B}(\mathcal{H}_0)$. Then $C_a \succeq 0$, $C_a = \Pi_T C_a \Pi_T$, and
+\[
+T^{1/2} C_a T^{1/2} = (R_a T^{1/2})^* (R_a T^{1/2}) = (G_a^{1/2})^* G_a^{1/2} = G_a.
+\]
+
+When we sum over $a \in A$, every $h \in \mathcal{H}_0$ satisfies
+\[
+\Bigl\langle T^{1/2} h,\; \Bigl(\sum_{a \in A} C_a\Bigr) T^{1/2} h \Bigr\rangle = \sum_{a \in A} \langle h, G_a h \rangle = \langle h, T h \rangle = \|T^{1/2} h\|^2 = \langle T^{1/2} h,\; \Pi_T T^{1/2} h \rangle.
+\]
+Both $\sum_a C_a$ and $\Pi_T$ are self-adjoint and vanish on $\ker(T)$, so density of $\operatorname{ran}(T^{1/2})$ in $\overline{\operatorname{ran}(T)}$ gives $\sum_{a \in A} C_a = \Pi_T$. Now we take any $U \in (\mathcal{M}_A^0)'$. Since $T, G_a \in \mathcal{M}_A^0$, the operator $U$ commutes with $T^{1/2}$ and $G_a^{1/2}$ and leaves both $\ker(T)$ and $\overline{\operatorname{ran}(T)}$ invariant. On $\operatorname{ran}(T^{1/2})$ we have
+\[
+R_a U (T^{1/2} h) = R_a T^{1/2} (U h) = G_a^{1/2} U h = U G_a^{1/2} h = U R_a (T^{1/2} h),
+\]
+and both $R_a U$ and $U R_a$ vanish on $\ker(T)$. By the bicommutant theorem we get $R_a \in (\mathcal{M}_A^0)'' = \mathcal{M}_A^0$, so $C_a = R_a^* R_a \in \mathcal{M}_A^0$.
+
+\emph{Polar partial isometry and lifted POVM.} By Lemma 3.1(1) we have $\|\widehat{F}_T^A h\|^2 = \langle h, T h \rangle = \|T^{1/2} h\|^2$ for every $h \in \mathcal{H}_0$, so the rule $V_T^A(T^{1/2} h) := \widehat{F}_T^A h$ extends uniquely by continuity to an isometry on $\overline{\operatorname{ran}(T)}$. Setting $V_T^A := 0$ on $\ker(T)$, we obtain a partial isometry $V_T^A : \mathcal{H}_0 \to L^2(\mathbb{R}_+)_A \otimes \mathcal{H}_0$ satisfying
+\[
+(V_T^A)^* V_T^A = \Pi_T, \qquad V_T^A T^{1/2} = \widehat{F}_T^A.
+\]
+For any $U \in (\mathcal{M}_A^0)'$ and $h \in \mathcal{H}_0$ we check
+\[
+V_T^A U (T^{1/2} h) = V_T^A T^{1/2}(U h) = \widehat{F}_T^A(U h) = (I_{L^2_A} \otimes U) \widehat{F}_T^A h = (I_{L^2_A} \otimes U) V_T^A (T^{1/2} h),
+\]
+and both sides vanish on $\ker(T)$, so we get $V_T^A U = (I_{L^2_A} \otimes U) V_T^A$. If we replace $U$ by $U^* \in (\mathcal{M}_A^0)'$ and take adjoints, we get $U (V_T^A)^* = (V_T^A)^* (I_{L^2_A} \otimes U)$.
+
+For each $a \in A$ we define
+\[
+\widetilde{G}_a := V_T^A C_a (V_T^A)^* + \mathbf{1}_{a = a^*} \bigl(I_{L^2_A \otimes \mathcal{H}_0} - V_T^A (V_T^A)^*\bigr).
+\]
+Each $\widetilde{G}_a$ is positive since $C_a \succeq 0$ and $V_T^A (V_T^A)^*$ is an orthogonal projection. Since $V_T^A \Pi_T = V_T^A (V_T^A)^* V_T^A = V_T^A$, the sum is the identity:
+\[
+\sum_{a \in A} \widetilde{G}_a = V_T^A \Pi_T (V_T^A)^* + \bigl(I_{L^2_A \otimes \mathcal{H}_0} - V_T^A (V_T^A)^*\bigr) = I_{L^2_A \otimes \mathcal{H}_0}.
+\]
+From the intertwining relations for $V_T^A$, $(V_T^A)^*$, and $C_a \in \mathcal{M}_A^0$ we get $\widetilde{G}_a (I_{L^2_A} \otimes U) = (I_{L^2_A} \otimes U) \widetilde{G}_a$ for every $U \in (\mathcal{M}_A^0)'$, which proves part (1). (When $T = 0$ we have $V_T^A = 0$ and $\widetilde{G}_a = \mathbf{1}_{a = a^*} I$, so every claim still holds.) Since $(I - V_T^A(V_T^A)^*) V_T^A = 0$, we also obtain
+\[
+(\widehat{F}_T^A)^* \widetilde{G}_a \widehat{F}_T^A = T^{1/2} (V_T^A)^* \widetilde{G}_a V_T^A T^{1/2} = T^{1/2} \Pi_T C_a \Pi_T T^{1/2} = T^{1/2} C_a T^{1/2} = G_a.
+\]
+
+\emph{Elementary commutation on $\widetilde{\mathcal{H}}$.} Now we fix orthonormal bases $\{e_m\}_{m \ge 1}$ of $L^2(\mathbb{R}_+)_A$ and $\{f_p\}_{p \ge 1}$ of $L^2(\mathbb{R}_+)_B$, and for $m, n \ge 1$ we define the isometric embedding $J_m^A : \mathcal{H}_0 \to L^2(\mathbb{R}_+)_A \otimes \mathcal{H}_0$ by $J_m^A u := e_m \otimes u$ with matrix entry $(\widetilde{G}_a)_{mn} := (J_m^A)^* \widetilde{G}_a J_n^A \in \mathcal{B}(\mathcal{H}_0)$. Every $U \in (\mathcal{M}_A^0)'$ satisfies $J_n^A U = (I_{L^2_A} \otimes U) J_n^A$ and $(J_m^A)^* (I_{L^2_A} \otimes U) = U (J_m^A)^*$. By part (1) we have
+\[
+(\widetilde{G}_a)_{mn} U = (J_m^A)^* \widetilde{G}_a (I_{L^2_A} \otimes U) J_n^A = (J_m^A)^* (I_{L^2_A} \otimes U) \widetilde{G}_a J_n^A = U (\widetilde{G}_a)_{mn},
+\]
+so $(\widetilde{G}_a)_{mn} \in (\mathcal{M}_A^0)'' = \mathcal{M}_A^0$ for all $m, n \ge 1$. Symmetrically, if we put $J_p^B : \mathcal{H}_0 \to \mathcal{H}_0 \otimes L^2(\mathbb{R}_+)_B$, $J_p^B v := v \otimes f_p$, we place $(\widetilde{H}_b)_{pq} := (J_p^B)^* \widetilde{H}_b J_q^B$ in $(\mathcal{M}_B^0)'' = \mathcal{M}_B^0 \subseteq (\mathcal{M}_A^0)'$ for all $p, q \ge 1$.
+
+Now we take elementary tensors $\Phi = e_m \otimes u \otimes f_p$ and $\Psi = e_n \otimes v \otimes f_q$ in $\widetilde{\mathcal{H}}$ with $u, v \in \mathcal{H}_0$, and we expand in $\{e_k\}$ and $\{f_r\}$ to get two norm-convergent orthogonal series:
+\[
+(\widetilde{G}_a \otimes I_{L^2_B}) \Phi = \sum_{k=1}^\infty e_k \otimes \bigl((\widetilde{G}_a)_{km} u\bigr) \otimes f_p, \qquad (I_{L^2_A} \otimes \widetilde{H}_b) \Psi = \sum_{r=1}^\infty e_n \otimes \bigl((\widetilde{H}_b)_{rq} v\bigr) \otimes f_r.
+\]
+Since $\widetilde{G}_a$ and $\widetilde{H}_b$ are self-adjoint, $((\widetilde{G}_a)_{nm})^* = (\widetilde{G}_a)_{mn}$ and $((\widetilde{H}_b)_{qp})^* = (\widetilde{H}_b)_{pq}$. Orthogonality of $\{e_k\}$ and $\{f_r\}$ keeps only $k = n$ and $r = p$:
+\[
+\langle \Phi, (\widetilde{G}_a \otimes I_{L^2_B})(I_{L^2_A} \otimes \widetilde{H}_b) \Psi \rangle = \langle (\widetilde{G}_a)_{nm} u,\; (\widetilde{H}_b)_{pq} v \rangle = \langle u,\; (\widetilde{G}_a)_{mn} (\widetilde{H}_b)_{pq} v \rangle,
+\]
+and symmetrically
+\[
+\langle \Phi, (I_{L^2_A} \otimes \widetilde{H}_b)(\widetilde{G}_a \otimes I_{L^2_B}) \Psi \rangle = \langle (\widetilde{H}_b)_{qp} u,\; (\widetilde{G}_a)_{mn} v \rangle = \langle u,\; (\widetilde{H}_b)_{pq} (\widetilde{G}_a)_{mn} v \rangle.
+\]
+The operators $(\widetilde{G}_a)_{mn} \in \mathcal{M}_A^0$ and $(\widetilde{H}_b)_{pq} \in \mathcal{M}_B^0$ commute, so the two inner products agree. Linearity and density of elementary tensors finish part (2).
+
+\emph{Step 4 (Exact pullback identity).} For every $t > 0$, we have $S(S + t I)^{-1} \in \mathcal{M}_B^0 \subseteq (\mathcal{M}_A^0)'$, so part (1) implies $\widetilde{G}_a (I_{L^2_A} \otimes S(S + t I)^{-1}) = (I_{L^2_A} \otimes S(S + t I)^{-1}) \widetilde{G}_a$. Reading $I_{L^2_A} \otimes \widehat{F}_S^B : L^2_A \otimes \mathcal{H}_0 \to L^2((0, \infty), dt; L^2_A \otimes \mathcal{H}_0) \cong \widetilde{\mathcal{H}}$ pointwise in $t > 0$ shows the intertwining identity
+\[
+(\widetilde{G}_a \otimes I_{L^2_B})(I_{L^2_A} \otimes \widehat{F}_S^B) = (I_{L^2_A} \otimes \widehat{F}_S^B) \widetilde{G}_a.
+\]
+Combine this with $\mathbf{F}_{T, S} = (I_{L^2_A} \otimes \widehat{F}_S^B)\widehat{F}_T^A$, the pullback $(\widehat{F}_S^B)^* \widetilde{H}_b \widehat{F}_S^B = H_b$, the relation $(I_{L^2_A} \otimes H_b)\widehat{F}_T^A = \widehat{F}_T^A H_b$, and $(\widehat{F}_T^A)^* \widetilde{G}_a \widehat{F}_T^A = G_a$:
+\[
+\begin{aligned}
+\mathbf{F}_{T, S}^* (\widetilde{G}_a \otimes I_{L^2_B})(I_{L^2_A} \otimes \widetilde{H}_b) \mathbf{F}_{T, S}
+&= (\widehat{F}_T^A)^* \widetilde{G}_a \bigl(I_{L^2_A} \otimes ((\widehat{F}_S^B)^* \widetilde{H}_b \widehat{F}_S^B)\bigr) \widehat{F}_T^A \\
+&= (\widehat{F}_T^A)^* \widetilde{G}_a (I_{L^2_A} \otimes H_b) \widehat{F}_T^A = (\widehat{F}_T^A)^* \widetilde{G}_a \widehat{F}_T^A H_b = G_a H_b.
+\end{aligned}
+\]
+That proves part (3).
+\end{proof}
+
+
+\section{Proofs of the Exposure Telescope, Spectral Properties, and Remaining Conditioning Details}
+\label{app:exposure-poincare}
+
+\subsection*{Fine conditional effects and transported payoff contractions (Section 4.1 details)}
+Now fix an untested index $i \in [m]$ and delete coordinate $i$ from the flag:
+\[
+r_0 := (X_C, Y_C, X_{<i}, Y_{>i}), \qquad \nu_i := \operatorname{law}(r_0).
+\]
+The variable $r_0$ is independent of $(X_i, Y_i) \sim \mu$. Fix a positive-probability value of $r_0$, a pair $(\alpha, \gamma) \in A^C \times B^C$, and positive-marginal questions $x \in X$ and $y \in Y$. Define the effects in $\mathcal{M}_A^0$ and $\mathcal{M}_B^0$ by
+\[
+F_{i, r_0, x}^\alpha := \mathbb{E}[M_X^\alpha \mid r_0, X_i = x], \qquad H_{i, r_0, y}^\gamma := \mathbb{E}[N_Y^\gamma \mid r_0, Y_i = y],
+\]
+\[
+F_{i, r_0, y}^\alpha := \sum_{x \in X} \mu(x \mid y) F_{i, r_0, x}^\alpha, \qquad H_{i, r_0, x}^\gamma := \sum_{y \in Y} \mu(y \mid x) H_{i, r_0, y}^\gamma,
+\]
+omitting zero-weight terms in $\mu(\cdot \mid y)$ and $\mu(\cdot \mid x)$. Since $\Omega_{i-1} = (r_0, Y_i)$ and $\Omega_i = (r_0, X_i)$, we have the exact identifications
+\[
+(F_{i-1}^\alpha, H_{i-1}^\gamma)\big|_{Y_i = y} = (F_{i, r_0, y}^\alpha, H_{i, r_0, y}^\gamma), \qquad (F_i^\alpha, H_i^\gamma)\big|_{X_i = x} = (F_{i, r_0, x}^\alpha, H_{i, r_0, x}^\gamma).
+\]
+
+Let $R_i$ denote the countable (finite when $X, Y$ are finite) set of transcripts $r = (r_0, \alpha, \gamma)$ with $\nu_i(r_0) > 0$ and $(\alpha, \gamma) \in A^C \times B^C$, with transcript weight
+\[
+w_i(r) := \nu_i(r_0)\,\theta(x_C, y_C, \alpha, \gamma) \ge 0.
+\]
+Using the joint commuting purification $\mathbf{F}_{T, S} : \mathcal{H}_0 \to \widetilde{\mathcal{H}}$ from Lemma 3.2, define for each $r = (r_0, \alpha, \gamma) \in R_i$ and positive-marginal pair $(x, y)$ (suppressing the subscript $i, r_0$ when clear):
+\[
+\Psi_{i, r, x, y} := \mathbf{F}_{F_x^\alpha, H_y^\gamma} \psi, \qquad \Psi_{i, r, x} := \mathbf{F}_{F_x^\alpha, H_x^\gamma} \psi, \qquad \Psi_{i, r, y} := \mathbf{F}_{F_y^\alpha, H_y^\gamma} \psi \;\in\; \widetilde{\mathcal{H}}.
+\]
+All three vectors reside in the same fixed separable Hilbert space $\widetilde{\mathcal{H}} = L^2(\mathbb{R}_+)_A \otimes \mathcal{H}_0 \otimes L^2(\mathbb{R}_+)_B$, independent of $i, r, x, y$. By Lemma 3.2(1), their squared norms are
+\[
+\begin{aligned}
+p_{i, r, x, y} &:= \|\Psi_{i, r, x, y}\|_{\widetilde{\mathcal{H}}}^2 = \chi(F_x^\alpha, H_y^\gamma), \\
+\|\Psi_{i, r, x}\|_{\widetilde{\mathcal{H}}}^2 &= \sum_{y \in Y} \mu(y \mid x) p_{i, r, x, y}, \qquad \|\Psi_{i, r, y}\|_{\widetilde{\mathcal{H}}}^2 = \sum_{x \in X} \mu(x \mid y) p_{i, r, x, y},
+\end{aligned}
+\]
+and summing over $(r, x, y)$ with weight $w_i(r) \mu(x, y)$ recovers total mass $p$.
+
+To reproduce the conditional answer distribution at untested coordinate $i$, define the fine conditional effects for $a \in A$ and $b \in B$:
+\[
+\begin{aligned}
+G_{i, r_0, x}^{\alpha, a} &:= \mathbb{E}\!\left[\sum_{u \in A^k : u_C = \alpha, u_i = a} M_{X, u} \;\middle|\; r_0, X_i = x\right] \in \mathcal{M}_A^0, \\
+K_{i, r_0, y}^{\gamma, b} &:= \mathbb{E}\!\left[\sum_{v \in B^k : v_C = \gamma, v_i = b} N_{Y, v} \;\middle|\; r_0, Y_i = y\right] \in \mathcal{M}_B^0.
+\end{aligned}
+\]
+These positive operators lie in $\mathcal{M}_A^0$ and $\mathcal{M}_B^0$, with $\sum_{a \in A} G_{i, r_0, x}^{\alpha, a} = F_{i, r_0, x}^\alpha$ and $\sum_{b \in B} K_{i, r_0, y}^{\gamma, b} = H_{i, r_0, y}^\gamma$. Lemma 3.3 then provides POVMs $\{\widetilde{M}_{i, r, x}^a\}_{a \in A}$ on $L^2(\mathbb{R}_+)_A \otimes \mathcal{H}_0$ (depending only on $(i, r, x)$) and $\{\widetilde{N}_{i, r, y}^b\}_{b \in B}$ on $\mathcal{H}_0 \otimes L^2(\mathbb{R}_+)_B$ (depending only on $(i, r, y)$). They satisfy $[\widetilde{M}_{i, r, x}^a \otimes I_{L^2_B}, I_{L^2_A} \otimes \widetilde{N}_{i, r, y}^b] = 0$ on $\widetilde{\mathcal{H}}$ and
+\[
+\langle \Psi_{i, r, x, y},\; (\widetilde{M}_{i, r, x}^a \otimes I_{L^2_B})(I_{L^2_A} \otimes \widetilde{N}_{i, r, y}^b) \Psi_{i, r, x, y} \rangle_{\widetilde{\mathcal{H}}} = \chi(G_{i, r_0, x}^{\alpha, a}, K_{i, r_0, y}^{\gamma, b}).
+\]
+
+For any zero-marginal question $x$ (or $y$), assign the deterministic POVM $\mathbf{1}_{a = a^*} I$ (or $\mathbf{1}_{b = b^*} I$). Define the positive contraction
+\[
+W_{i, r, x, y} := \sum_{a \in A, b \in B} V(x, y, a, b)\,(\widetilde{M}_{i, r, x}^a \otimes I_{L^2_B})(I_{L^2_A} \otimes \widetilde{N}_{i, r, y}^b) \in \mathcal{B}(\widetilde{\mathcal{H}}).
+\]
+Conditional independence of $X_{>i}$ and $Y_{<i}$ given $(r_0, X_i = x, Y_i = y)$ implies
+\[
+\sum_{r \in R_i} \sum_{(x, y) \in H} w_i(r) \mu(x, y) \langle \Psi_{i, r, x, y},\; W_{i, r, x, y} \Psi_{i, r, x, y} \rangle_{\widetilde{\mathcal{H}}} = \mathbb{E}\!\left[I_i \prod_{j \in C} I_j\right].
+\]
+In the Boolean case $V \in \{0, 1\}$, this equals $p \Pr(I_i = 1 \mid E_C)$. The same identity holds for randomized independent indicators $I_j \sim \operatorname{Bernoulli}(V(X_j, Y_j, A_j, B_j))$, because $i \notin C$ makes $I_i$ conditionally independent of $(I_j)_{j \in C}$ given $(X, Y, A, B)$.
+
+
+\begin{proof}[Proof of Lemma 4.1]
+\emph{(1)} Write $v := H^{1/2} \psi \in \mathcal{H}_0$ and set
+\[
+g := \|v\|^2 = \chi(I_{\mathcal{H}_0}, H) \in [0, 1],
+\qquad
+h := \chi(F, H) = \langle v, F v \rangle \in [0, g].
+\]
+On $[0, 1]$ we have $f(t) \le 0$, so $f(F) \preceq 0$ and $-\chi(f(F), H) = \langle v, (-f(F)) v \rangle \ge 0$. If $g = 0$, then $v = 0$, $h = 0$, and $-\chi(f(F), H) = 0 = h_0(0)$.
+
+Suppose now that $g > 0$, and let $E_F$ be the spectral measure of $F$ on $[0, 1]$. The Borel probability measure
+\[
+\rho(dt) := g^{-1} \langle v, E_F(dt) v \rangle
+\]
+on $[0, 1]$ has mean $\int_{[0, 1]} t\,\rho(dt) = h / g$. Since $h_0$ is continuous and concave on $[0, 1]$, the spectral theorem and Jensen's inequality give
+\[
+\begin{aligned}
+-\chi(f(F), H)
+&= g \int_{[0, 1]} h_0(t)\,\rho(dt) \\
+&\le g\, h_0(h / g) = h \log(g / h) \le h \log(1 / h) = h_0(h).
+\end{aligned}
+\]
+The last step uses $g \le 1$, with the convention $0 \log(g / 0) = 0 = h_0(0)$ when $h = 0$. Swapping $F$ and $H$ gives the second inequality.
+
+\emph{(2)} For each $0 \le j \le m$, introduce the two potentials
+\[
+U_j := \mathbb{E}_{\Omega_j}\!\left[\sum_{\alpha \in A^C, \gamma \in B^C} \theta\,\chi(f(F_j^\alpha), H_j^\gamma)\right], \qquad Z_j := \mathbb{E}_{\Omega_j}\!\left[\sum_{\alpha \in A^C, \gamma \in B^C} \theta\,\chi(F_j^\alpha, f(H_j^\gamma))\right].
+\]
+Every summand is nonpositive because $f(T) \preceq 0$ for every effect $T$, so $U_j \le 0$ and $Z_j \le 0$. We next verify the uniform lower bound $-p L \le U_j, Z_j$. Concavity of $h_0$ on $[0, 1]$ together with $h_0(0) = 0$ implies $\theta h_0(t) \le h_0(\theta t)$ for all $t, \theta \in [0, 1]$. For every positive-probability value of $\Omega_j$ and every $(\alpha, \gamma) \in A^C \times B^C$, part (1) shows
+\[
+0 \le -\theta\,\chi(f(F_j^\alpha), H_j^\gamma) \le \theta\, h_0\bigl(\chi(F_j^\alpha, H_j^\gamma)\bigr) \le h_0\bigl(\theta\,\chi(F_j^\alpha, H_j^\gamma)\bigr).
+\]
+Average over the product probability space $(\Omega_j, \operatorname{law}(\Omega_j)) \times (A^C \times B^C, \mathrm{Unif})$, whose mean is $\eta := p / d_C \in (0, 1]$. Applying Jensen's inequality to the bounded concave function $h_0$ on $[0, 1]$ (valid on any finite or countable probability space),
+\[
+0 \le -U_j \le d_C\, \mathbb{E}_{\Omega_j}\!\left[\frac{1}{d_C} \sum_{\alpha, \gamma} h_0\bigl(\theta\,\chi(F_j^\alpha, H_j^\gamma)\bigr)\right] \le d_C\, h_0(p / d_C) = p \log(d_C / p) = p L < \infty.
+\]
+We get $-p L \le U_j \le 0$ for all $0 \le j \le m$, and symmetrically $-p L \le Z_j \le 0$. Each $U_j$ and $Z_j$ is finite and defined by an absolutely convergent series.
+
+Now fix $i \in [m]$. On $\Omega_i = (r_0, X_i)$, we have the norm-convergent sum $H_i^\gamma|_{X_i = x} = H_x^\gamma = \sum_{y \in Y} \mu(y \mid x) H_y^\gamma$. By separate norm-continuity of $\chi$ and Tonelli's theorem for nonpositive terms,
+\[
+U_i = \mathbb{E}_{\nu_i}\!\left[\sum_{x : \mu_X(x) > 0} \mu_X(x) \sum_{\alpha, \gamma} \theta\,\chi(f(F_x^\alpha), H_x^\gamma)\right] = \mathbb{E}_{\nu_i}\!\left[\sum_{(x, y) \in H} \mu(x, y) \sum_{\alpha, \gamma} \theta\,\chi(f(F_x^\alpha), H_y^\gamma)\right].
+\]
+Likewise, $\Omega_{i-1} = (r_0, Y_i)$ shows
+\[
+U_{i-1} = \mathbb{E}_{\nu_i}\!\left[\sum_{y : \mu_Y(y) > 0} \mu_Y(y) \sum_{\alpha, \gamma} \theta\,\chi(f(F_y^\alpha), H_y^\gamma)\right].
+\]
+Both potentials are finite, so we can subtract them termwise. Regrouping by $r_0, y, \alpha, \gamma$ through $\mu(x, y) = \mu_Y(y)\mu(x \mid y)$ leaves
+\[
+U_i - U_{i-1} = \mathbb{E}_{\nu_i}\!\left[\sum_{y : \mu_Y(y) > 0} \mu_Y(y) \sum_{\alpha, \gamma} \theta\,\chi\!\left(\sum_{x \in X} \mu(x \mid y) f(F_x^\alpha) - f(F_y^\alpha),\; H_y^\gamma\right)\right].
+\]
+
+Fix $r_0, y, \alpha, \gamma$ with $\mu_Y(y) > 0$. Apply Lemma 3.2(2) with $S = H_y^\gamma$, then Lemma 3.1(2) to the (finite or countable) ensemble $\{F_x^\alpha\}$ with weights $q_x = \mu(x \mid y)$ and mean $B = F_y^\alpha$ on the vector $h = (H_y^\gamma)^{1/2} \psi$. This gives
+\[
+\begin{aligned}
+\sum_{x \in X} \mu(x \mid y) \|\Psi_{i, r, x, y} - \Psi_{i, r, y}\|_{\widetilde{\mathcal{H}}}^2
+&= \sum_{x \in X} \mu(x \mid y) \|(\widehat{F}_{F_x^\alpha}^A - \widehat{F}_{F_y^\alpha}^A)(H_y^\gamma)^{1/2} \psi\|^2 \\
+&\le \Bigl\langle (H_y^\gamma)^{1/2} \psi,\; \Bigl(\sum_{x \in X} \mu(x \mid y) f(F_x^\alpha) - f(F_y^\alpha)\Bigr)(H_y^\gamma)^{1/2} \psi \Bigr\rangle \\
+&= \chi\!\left(\sum_{x \in X} \mu(x \mid y) f(F_x^\alpha) - f(F_y^\alpha),\; H_y^\gamma\right),
+\end{aligned}
+\]
+where the final equality uses $(H_y^\gamma)^{1/2} \in \mathcal{M}_B^0 \subseteq (\mathcal{M}_A^0)'$. Weighting by $\nu_i(r_0) \mu_Y(y) \theta$ and summing over $r_0, y, \alpha, \gamma$ shows $e_A(i) \le U_i - U_{i-1}$ for each $i \in [m]$. Telescoping from $i = 1$ to $m$,
+\[
+\sum_{i=1}^m e_A(i) \le U_m - U_0 \le 0 - (-p L) = p L = m p \tau,
+\]
+and dividing by $m$ confirms $\frac{1}{m} \sum_{i=1}^m e_A(i) \le p \tau$. The symmetric calculation for $Z_{i-1} - Z_i$ (with $F_x^\alpha = \mathbb{E}[M_X^\alpha \mid r_0, X_i = x]$ fixed and $H_x^\gamma = \sum_y \mu(y \mid x) H_y^\gamma$) proves $e_B(i) \le Z_{i-1} - Z_i$ for every $i \in [m]$, so telescoping leaves
+\[
+\sum_{i=1}^m e_B(i) \le Z_0 - Z_m \le 0 - (-p L) = m p \tau.
+\]
+Adding the two inequalities completes the proof.
+\end{proof}
+
+\begin{proof}[Proof of Proposition 5.2]
+Suppose first that $H_j$ is finite with $|X_j| = 1$ or $|Y_j| = 1$. Then $\sigma_2(\mu_j) = 0 < 1$. Because $D_j \ge 1$ and $\mu_{j,\min} \le 1/|H_j| \le 1/2$, we get
+\[
+\frac{1}{1 - \sigma_2(\mu_j)} = 1 < 2 \le \frac{D_j}{\mu_{j,\min}}.
+\]
+This settles (1) and (3) in the degenerate case.
+
+Assume now that $|X_j| \ge 2$ and $|Y_j| \ge 2$, and begin with the sharpness claim in (2) for any finite or countable $H_j$. Put $\sigma_2 := \sigma_2(\mu_j) \in [0, 1]$. Pick unit-norm pairs $(u^{(n)}, v^{(n)}) \in L^2_0(\mu_{j,X}; \mathbb{R}) \times L^2_0(\mu_{j,Y}; \mathbb{R})$ with
+\[
+c_n := \mathbb{E}_{\mu_j}[u^{(n)}(X) v^{(n)}(Y)] \in [0, \sigma_2],
+\qquad
+c_n \xrightarrow{n \to \infty} \sigma_2.
+\]
+Fix a unit vector $e \in \widetilde{\mathcal{H}}$ and define $f_n(x, y) := (u^{(n)}(x) + v^{(n)}(y))\,e \in L^2_0(H_j, \mu_j; \widetilde{\mathcal{H}})$. Expanding the squared norm gives
+\[
+\begin{aligned}
+\operatorname{Var}_{\mu_j}(f_n)
+&= \|f_n\|_{L^2}^2 \\
+&= \|u^{(n)}\|^2 + \|v^{(n)}\|^2 + 2 c_n = 2(1 + c_n) > 0.
+\end{aligned}
+\]
+Since $P_Y f_n$ minimizes squared distance to $\mathcal{V}_Y$, we compare it with $(1 + c_n) v^{(n)} e \in \mathcal{V}_Y$:
+\[
+\begin{aligned}
+\|f_n - P_Y f_n\|_{L^2}^2
+&\le \|f_n - (1 + c_n) v^{(n)} e\|_{L^2}^2 \\
+&= \|u^{(n)} - c_n v^{(n)}\|_{L^2(\mu_j)}^2
+= 1 - 2c_n^2 + c_n^2 = 1 - c_n^2.
+\end{aligned}
+\]
+By symmetry, $\|f_n - P_X f_n\|_{L^2}^2 \le 1 - c_n^2$, so the sum of the two projection errors is at most $2(1 - c_n^2)$. When $\sigma_2 < 1$, we obtain
+\[
+\begin{aligned}
+\frac{\operatorname{Var}_{\mu_j}(f_n)}
+  {\|f_n - P_Y f_n\|_{L^2}^2 + \|f_n - P_X f_n\|_{L^2}^2}
+&\ge \frac{2(1 + c_n)}{2(1 - c_n^2)} \\
+&= \frac{1}{1 - c_n} \xrightarrow{n \to \infty} \frac{1}{1 - \sigma_2}.
+\end{aligned}
+\]
+The constant $(1 - \sigma_2)^{-1}$ is sharp as a supremum. When $\sigma_2 = 1$, either the denominator vanishes for some $n$ or the ratio diverges, so no finite constant holds in (5.2).
+
+Next let $H_j$ be finite with $|X_j|, |Y_j| \ge 2$. The unit spheres of $L^2_0(\mu_{j,X}; \mathbb{R})$ and $L^2_0(\mu_{j,Y}; \mathbb{R})$ are compact, so some pair $(u_2, v_2)$ attains $\mathbb{E}_{\mu_j}[u_2(X) v_2(Y)] = \sigma_2$. Suppose for contradiction that $\sigma_2 = 1$. Then
+\[
+\mathbb{E}_{\mu_j}\bigl[(u_2(X) - v_2(Y))^2\bigr] = 2 - 2\sigma_2 = 0,
+\]
+so $u_2(x) = v_2(y)$ on every pair $(x,y) \in H_j$. Stepping along adjacent edges in the connected graph $H_j$ forces $u_2$ and $v_2$ to share one constant value. Zero mean then gives $u_2 \equiv 0$, which contradicts $\|u_2\| = 1$. We conclude that $\sigma_2 < 1$, which proves (1). Taking $f(x, y) := (u_2(x) + v_2(y))\,e$ in the calculation above with $c_n = \sigma_2$ gives
+\[
+\operatorname{Var}_{\mu_j}(f) = 2(1 + \sigma_2),
+\qquad
+\|f - P_Y f\|_{L^2}^2 + \|f - P_X f\|_{L^2}^2 \le 2(1 - \sigma_2^2).
+\]
+Combined with Lemma~5.1, both inequalities are equalities.
+
+For (3), set $g(x,y) := u_2(x) + v_2(y)$. By the computation above, $g$ is real-valued with $\mathbb{E}_{\mu_j}[g] = 0$ and satisfies
+\[
+\operatorname{Var}_{\mu_j}(g) = 2(1 + \sigma_2),
+\qquad
+\|g - P_Y g\|_{L^2}^2 + \|g - P_X g\|_{L^2}^2 = 2(1 - \sigma_2^2).
+\]
+Fix any two vertices $z, z' \in H_j$ and choose a shortest path $z = z_0, z_1, \dots, z_\ell = z'$ in $H_j$ of length $\ell \le D_j$. Two consecutive edges sharing a first or second coordinate could be shortcut by one edge. The path is simple and alternates strictly between $x$-edges and $y$-edges.
+
+Across an $x$-edge $\{z_{t-1}, z_t\}$, the projection $P_X g$ stays constant, so
+\[
+\begin{aligned}
+|g(z_{t-1}) - g(z_t)|
+&= \bigl|(g - P_X g)(z_{t-1}) - (g - P_X g)(z_t)\bigr| \\
+&\le |(g - P_X g)(z_{t-1})| + |(g - P_X g)(z_t)|.
+\end{aligned}
+\]
+Across a $y$-edge, the same bound holds with $P_Y g$. Sum over $t = 1, \dots, \ell$ and apply the triangle inequality. We get $2\ell \le 2 D_j$ nonnegative terms in which each vertex $a \in H_j$ appears at most once from an $x$-edge and at most once from a $y$-edge. Cauchy--Schwarz gives
+\[
+\begin{aligned}
+|g(z) - g(z')|^2
+&\le 2D_j \sum_{a \in H_j}
+  \Bigl(|(g - P_Y g)(a)|^2 + |(g - P_X g)(a)|^2\Bigr) \\
+&\le \frac{2D_j}{\mu_{j,\min}}
+  \Bigl(\|g - P_Y g\|_{L^2}^2 + \|g - P_X g\|_{L^2}^2\Bigr) \\
+&= \frac{4D_j(1 - \sigma_2^2)}{\mu_{j,\min}}.
+\end{aligned}
+\]
+Average both sides over independent $(Z, Z') \sim \mu_j \times \mu_j$. Because $\frac{1}{2}\mathbb{E}[|g(Z) - g(Z')|^2] = \operatorname{Var}_{\mu_j}(g) = 2(1 + \sigma_2)$, we obtain
+\[
+2(1 + \sigma_2) \le \frac{2 D_j (1 - \sigma_2^2)}{\mu_{j,\min}}.
+\]
+Divide both sides by the positive factor $2(1 + \sigma_2)$ to recover (5.4).
+\end{proof}
+
+\subsection*{Component-weight drift in Proposition 5.3 (centered log-MGF bound)}
+\label{app:logmgf}
+It remains to bound the component-weight drift $\sum_{j \in \mathcal{J}} (\tilde{\lambda}_j - \lambda_j) v_j$. A centered log-moment-generating function handles arbitrary countable $\mathcal{J}$ without entropy-chain conventions and gives a self-contained proof of Hoeffding's inequality \cite[Theorem 2]{Hoe63}. Take any $[0, 1]$-valued random variable $Z$ with mean $\bar{z} = \mathbb{E}[Z]$, and set
+\[
+\Lambda_Z(t) := \log \mathbb{E}\bigl[e^{t(Z - \bar{z})}\bigr]
+\qquad (t \in \mathbb{R}).
+\]
+We have $\Lambda_Z(0) = \Lambda_Z'(0) = 0$. The tilted law $d\nu_t \propto e^{t(Z - \bar{z})}\,d\mathbb{P}$ lives on $[0, 1]$, so $\Lambda_Z''(t) = \operatorname{Var}_{\nu_t}(Z) \le 1/4$, and integrating twice gives $\Lambda_Z(t) \le t^2 / 8$ for all $t \in \mathbb{R}$.
+
+Label the untested coordinates $[k] \setminus C$ by $i \in [m]$. Let $J_i \in \mathcal{J}$ be the unique support component containing $(X_i, Y_i)$ and set $Z_i := v_{J_i} \in [0, 1]$. Under $\mu^{\otimes k}$, the variables $Z_1, \dots, Z_m$ are i.i.d. with mean $\bar{v} := \sum_{j \in \mathcal{J}} \lambda_j v_j \le v$ by (5.6). By the norm identity of Section 4.1,
+\[
+\sum_{j \in \mathcal{J}} \tilde{\lambda}_j v_j
+= \frac{1}{m}\sum_{i=1}^m \mathbb{E}[Z_i \mid E_C].
+\]
+Since $\Pr(E_C) = p > 0$, conditional Jensen's inequality on $E_C$ shows that every $t > 0$ obeys
+\[
+\begin{aligned}
+\exp\!\left(t m \Bigl(\sum_{j \in \mathcal{J}} \tilde{\lambda}_j v_j - \bar{v}\Bigr)\right)
+&\le \mathbb{E}\!\left[\exp\!\Bigl(t \sum_{i=1}^m (Z_i - \bar{v})\Bigr) \;\middle|\; E_C\right] \\
+&\le \frac{1}{p}\,\mathbb{E}\!\left[\exp\!\Bigl(t \sum_{i=1}^m (Z_i - \bar{v})\Bigr)\right]
+= \frac{1}{p}\prod_{i=1}^m \mathbb{E}\bigl[e^{t(Z_i - \bar{v})}\bigr]
+\le \frac{1}{p}\,e^{m t^2 / 8}.
+\end{aligned}
+\]
+
+Now we take logarithms and divide by $t m > 0$, so that for every $t > 0$ we have
+\[
+\sum_{j \in \mathcal{J}} \tilde{\lambda}_j v_j - \bar{v} \le \frac{\log(1/p)}{m t} + \frac{t}{8}.
+\]
+When $p = 1$ we let $t \downarrow 0^+$ and find $\sum_j \tilde{\lambda}_j v_j \le \bar{v}$. When $p < 1$ we choose the minimizer $t = \sqrt{8\log(1/p)/m} > 0$ and deduce
+\[
+\sum_{j \in \mathcal{J}} (\tilde{\lambda}_j - \lambda_j) v_j \le \sqrt{\frac{\log(1/p)}{2m}} \le \sqrt{\frac{\tau}{2}}.
+\]
+When we substitute this bound into (5.13) and use (5.6), we obtain the first inequality in (5.5). Since $(a + b)^2 \le 2(a^2 + b^2)$, we also have
+\[
+\Bigl(\sqrt{\frac{1}{2}} + 2\sqrt{\kappa_\mu^{\mathrm{spec}}}\Bigr)^2 \le 2\Bigl(\frac{1}{2} + 4\kappa_\mu^{\mathrm{spec}}\Bigr) = 1 + 8\kappa_\mu^{\mathrm{spec}},
+\]
+which gives the second inequality in (5.5).
+
+
+\subsection*{Finite-dimensional register compression for Remark 5.4}
+Suppose we begin with a finite-dimensional tensor-product strategy on $\mathcal{H}_A \otimes \mathcal{H}_B$, where no cyclic reduction is needed. Each resolvent purification $F_T$ and polar lift acts locally on $\mathcal{H}_A$ or $\mathcal{H}_B$. If we duplicate the flag register we can work on
+\[
+\bigl(\ell^2(\mathcal{I}_+) \otimes L^2(\mathbb{R}_+)_A \otimes \mathcal{H}_A\bigr) \otimes \bigl(\mathcal{H}_B \otimes L^2(\mathbb{R}_+)_B \otimes \ell^2(\mathcal{I}_+)\bigr).
+\]
+Its induced correlation table is in $C_{qs} \subseteq C_{qa}$, hence $\widehat{T}_j / \widehat{P}_j \le \omega^*(G_j)$. Following \cite[Lemma 3.1]{Ope26b}, we may compress each register to the finite-dimensional span of the ranges of $F_T$ across the finitely many effects and conditional averages.
+
+In this way we build finite-dimensional spaces $K_A$ and $K_B$ whose tensor product $K_A \otimes K_B$ contains every vector $\Psi_{i,r,z}, \Psi_{i,r,x}, \Psi_{i,r,y}$ and every component mean $\bar{\Psi}_{i,r}^{(j)}$, while all local POVMs are still complete. Since the extracted strategy for $G_j$ is strictly finite-dimensional and tensor-product, we have $\widehat{T}_j / \widehat{P}_j \le \omega^*(G_j)$ whenever $\widehat{P}_j > 0$. If we tensor near-optimal component strategies we conclude that $\sum_j \lambda_j \omega^*(G_j) \le \omega^*(G)$.
+
+
+\section{Proofs of the Upper-Tail Tested-Set Transfer and Anchoring Identities}
+\label{app:transfer}
+
+\begin{proof}[Proof of Lemma 6.1]
+Here we fix an index $i \in [k]$ and a tuple of question pairs $(x_{-i}, y_{-i}) \in X^{k-1} \times Y^{k-1}$ on the remaining coordinates $[k] \setminus \{i\}$. When we receive a single-game input $(x, y) \in X \times Y$, Alice places $x$ at coordinate $i$ and $x_{-i}$ at the remaining coordinates to form $x_{\mathrm{full}} \in X^k$, while Bob places $y$ and $y_{-i}$ in the same way to form $y_{\mathrm{full}} \in Y^k$. We then define the marginal POVMs
+\[
+\widetilde{M}_{x, a} := \sum_{\substack{a_{\mathrm{full}} \in A^k \\ (a_{\mathrm{full}})_i = a}} M_{x_{\mathrm{full}}, a_{\mathrm{full}}},
+\qquad
+\widetilde{N}_{y, b} := \sum_{\substack{b_{\mathrm{full}} \in B^k \\ (b_{\mathrm{full}})_i = b}} N_{y_{\mathrm{full}}, b_{\mathrm{full}}}.
+\]
+
+Since every $M_{x_{\mathrm{full}}, a_{\mathrm{full}}}$ commutes with every $N_{y_{\mathrm{full}}, b_{\mathrm{full}}}$, the finite sums $\widetilde{M}_{x,a}$ and $\widetilde{N}_{y,b}$ are valid commuting POVMs on $\mathcal{H}$ with the same shared unit vector $\psi$. Conditioned on $(x_{-i}, y_{-i})$, the expected payoff at coordinate $i$ is at most $\omega_{\mathrm{qc}}(G) = v$. When we average over $(X_{-i}, Y_{-i}) \sim \mu^{\otimes(k-1)}$ we deduce that $\mathbb{E}[I_i] \le v$. If $v = 0$, then $I_i \ge 0$ implies that $I_i = 0$ almost surely for every $i$, hence $\Pr[W_k > 0] \le \sum_{i=1}^k \Pr[I_i > 0] = 0$.
+\end{proof}
+
+\begin{proof}[Proof of Lemma 6.2]
+Independently of $(I_1, \dots, I_k)$, we draw $\ell$ indices $J_1, \dots, J_\ell$ independently and uniformly from $[k]$. Here we let $\mathbf{C} := \{J_1, \dots, J_\ell\} \subseteq [k]$ be the resulting random set of distinct indices (hence $|\mathbf{C}| \le \ell$ deterministically), and for each realization $C$ of $\mathbf{C}$ we write $a_C := \Pr(E_C)$ and $b_C := \Pr(E_C \cap \{W < q_0 k\})$.
+
+Conditioned on $(I_1, \dots, I_k)$, the probability that $I_{J_1} = \dots = I_{J_\ell} = 1$ is $(W/k)^\ell$. Averaging over $(I_1, \dots, I_k)$ and $\mathbf{C}$, we find
+\[
+\mathbb{E}_{\mathbf{C}}[a_{\mathbf{C}}] = \mathbb{E}\!\left[\left(\frac{W}{k}\right)^\ell\right] \ge \Pr\bigl[W \ge \lceil q k \rceil\bigr] \left(\frac{\lceil q k \rceil}{k}\right)^\ell \ge p_H q^\ell =: A > 0,
+\]
+and since $W/k < q_0$ on $\{W < q_0 k\}$, we also have
+\[
+\mathbb{E}_{\mathbf{C}}[b_{\mathbf{C}}] = \mathbb{E}\!\left[\left(\frac{W}{k}\right)^\ell \mathbf{1}_{\{W < q_0 k\}}\right] \le q_0^\ell.
+\]
+
+By the choice of $\ell$ we have $\ell \log(q/q_0) \ge \log\bigl(4/(\varepsilon p_H)\bigr)$, which rearranges to $(q_0 / q)^\ell \le \varepsilon p_H / 4$, or $q_0^\ell \le \varepsilon A / 4$. We bound the two bad regions separately.
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+\item Realizations $C$ with $a_C < A/2$ contribute less than $A/2$ (and in particular at most $A/2$) to $\mathbb{E}_{\mathbf{C}}[a_{\mathbf{C}}]$.
+\item Realizations $C$ with $b_C > \varepsilon a_C$ satisfy $a_C < \varepsilon^{-1} b_C$, hence they contribute at most $\varepsilon^{-1} \mathbb{E}_{\mathbf{C}}[b_{\mathbf{C}}] \le A/4$ to $\mathbb{E}_{\mathbf{C}}[a_{\mathbf{C}}]$.
+\end{enumerate}
+
+Since $A/2 + A/4 = 3A/4 < A \le \mathbb{E}_{\mathbf{C}}[a_{\mathbf{C}}]$, the event $\{a_{\mathbf{C}} \ge A/2 \text{ and } b_{\mathbf{C}} \le \varepsilon a_{\mathbf{C}}\}$ has positive probability. Any realization $C$ in this event satisfies $|C| \le \ell$, $p_C = a_C \ge \frac{1}{2} p_H q^\ell > 0$, and $\Pr[W < q_0 k \mid E_C] = b_C / a_C \le \varepsilon$.
+\end{proof}
+
+\begin{proof}[Proof of Proposition 6.3]
+Here we put $q := v + \delta \in (0, 1)$, $q_0 := v + \delta/2 \in (0, q)$, $\eta := \delta / 8 \in (0, 1/8)$, and
+\[
+r := \log\!\left(\frac{q}{q_0}\right) = -\log\!\left(1 - \frac{\delta}{2q}\right), \qquad R := \log\!\left(\frac{1}{q}\right) + \log d \ge 0, \qquad c := \frac{\delta \tau_0}{8\,(1 + \log d)}.
+\]
+Since $-\log(1 - u) \ge u$ for $u \in (0, 1)$ and $q < 1$, we have
+\[
+r \ge \frac{\delta}{2q} > \frac{\delta}{2}. \tag{6.3}
+\]
+
+Two short inequalities connect $c$, $r$, $R$, $\eta$, and $\tau_0$:
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+\item Using $\tau_0 \le \delta/4$, $1 + \log d \ge 1$, and $r > \delta/2$, we get
+\[
+\frac{c}{r} < \frac{\delta (\delta/4)}{8 \cdot (\delta/2)} = \frac{\delta}{16} = \frac{\eta}{2}. \tag{6.4}
+\]
+
+\item Using $r \ge \delta/(2q)$, $\delta < 1$, $q < 1$, and $\sup_{u \in (0, 1]} u \log(1/u) = e^{-1} < 1/2$, we find
+\[
+\delta\!\left(1 + \frac{R}{r}\right) \le \delta + 2q\log(1/q) + 2q\log d < 1 + 1 + 2\log d = 2(1 + \log d),
+\]
+and therefore
+\[
+c\!\left(1 + \frac{R}{r}\right) = \frac{\tau_0}{8(1 + \log d)} \cdot \delta\!\left(1 + \frac{R}{r}\right) < \frac{\tau_0}{4}. \tag{6.5}
+\]
+\end{enumerate}
+
+\emph{Step 1: Large repetition lengths.} Define
+\[
+t_0 := 1 + \frac{\log(4/\eta)}{r}, \qquad B_0 := \log 2 + R t_0,
+\]
+and choose an integer $k_0 \ge 1$ large enough that
+\[
+\frac{t_0}{k_0} \le \frac{\eta}{2} \qquad \text{and} \qquad \frac{B_0}{k_0} \le \frac{\tau_0}{4}.
+\]
+Note that $k_0$ depends only on $(v, \delta, d, \tau_0)$, not on the strategy or Hilbert space.
+
+Suppose for contradiction that some $k \ge k_0$ and some commuting-operator strategy for $G^{\otimes k}$ satisfy $p_H := \Pr[W_k \ge \lceil q k \rceil] > e^{-ck}$, so $\log(1/p_H) < ck$. Apply Lemma~6.2 with $\varepsilon := \eta$. The parameter $\ell = \lceil \log(4/(\eta p_H)) / r \rceil$ satisfies
+\[
+\ell \le \frac{\log(1/p_H) + \log(4/\eta)}{r} + 1 < \frac{c}{r} k + t_0 \le \frac{\eta}{2} k + \frac{\eta}{2} k = \eta k.
+\]
+Lemma~6.2 produces a deterministic subset $C \subseteq [k]$ with $|C| \le \ell < \eta k < q_0 k < k$ (so $C \subsetneq [k]$ and $k - |C| > (1 - \eta)k > \frac{7}{8} k$) satisfying
+\[
+p_C \ge \frac{1}{2}\, p_H\, q^\ell > 0 \qquad \text{and} \qquad \Pr\bigl[W_k < q_0 k \;\big|\; E_C\bigr] \le \eta.
+\]
+
+We first lower-bound the average untested win rate. On $E_C$, every coordinate in $C$ succeeds, so $W_k - |C| \ge 0$ everywhere on $E_C$ and $W_k - |C| \ge q_0 k - |C|$ on $E_C \cap \{W_k \ge q_0 k\}$. Because $u \mapsto (q_0 - u)/(1 - u)$ has derivative $(q_0 - 1)/(1 - u)^2 < 0$ on $[0, \eta]$, the bound $|C|/k \le \eta$ gives
+\[
+\begin{aligned}
+\frac{1}{k - |C|}\sum_{i \notin C} \Pr(I_i = 1 \mid E_C)
+&= \frac{\mathbb{E}[W_k - |C| \mid E_C]}{k - |C|}
+\ge (1 - \eta)\,\frac{q_0 - |C|/k}{1 - |C|/k} \\
+&\ge (1 - \eta)\,\frac{q_0 - \eta}{1 - \eta} = q_0 - \eta = v + \frac{3\delta}{8} > v + \frac{\delta}{4}.
+\end{aligned}
+\tag{6.6}
+\]
+
+Next we upper-bound $\tau(C)$. Taking logarithms in $p_C \ge \frac{1}{2} p_H q^\ell$ and using $|C| \le \ell < (c/r)k + t_0$, $\log(1/p_H) < ck$, and~(6.5), we obtain
+\[
+\log(1/p_C) + |C|\log d \le \log(1/p_H) + \log 2 + \ell R < c\!\left(1 + \frac{R}{r}\right) k + B_0 < \frac{\tau_0}{4} k + \frac{\tau_0}{4} k = \frac{\tau_0}{2} k.
+\]
+Dividing by $k - |C| > \frac{7}{8} k$, we see that
+\[
+\tau(C) < \frac{\tau_0/2}{7/8} = \frac{4}{7}\, \tau_0 < \tau_0,
+\]
+so hypothesis~(6.1) forces
+\[
+\frac{1}{k - |C|}
+\sum_{i \notin C} \Pr(I_i = 1 \mid E_C)
+\le v + \frac{\delta}{4},
+\]
+which contradicts~(6.6). We get $\Pr[W_k \ge \lceil qk \rceil] \le e^{-ck}$ for all $k \ge k_0$.
+
+\emph{Step 2: All repetition lengths via $N$-fold tensor-power boosting.} Fix $k \ge 1$ and any commuting-operator strategy for $G^{\otimes k}$ with
+\[
+p_H := \Pr\bigl[W_k \ge \lceil q k \rceil\bigr].
+\]
+Pick an integer $N \ge 1$ with $N k \ge k_0$ and take the $N$-fold Hilbert-space tensor power of the strategy. When $V \in [0, 1]$, we draw independent auxiliary Bernoulli variables across all $Nk$ coordinates. By Lemma~2.3 in Section~2, this defines a valid strategy for $G^{\otimes (Nk)}$ whose $N$ blocks have i.i.d.\ win counts $W_k^{(1)}, \dots, W_k^{(N)}$. Since $N \lceil q k \rceil \ge \lceil q N k \rceil$,
+\[
+\bigcap_{s=1}^N \bigl\{W_k^{(s)} \ge \lceil q k \rceil\bigr\}
+\subseteq \bigl\{W_{Nk} \ge \lceil q N k \rceil\bigr\}.
+\]
+Applying Step~1 at length $Nk \ge k_0$ gives
+\[
+p_H^N = \prod_{s=1}^N \Pr\bigl[W_k^{(s)} \ge \lceil q k \rceil\bigr] \le \Pr\bigl[W_{Nk} \ge \lceil q N k \rceil\bigr] \le e^{-c N k}.
+\]
+Taking $N$-th roots leaves $p_H \le e^{-ck}$, proving~(6.2) for every $k \ge 1$.
+\end{proof}
+
+\begin{proof}[Proof of Lemma 6.4]
+For~(1), every pair $(x, y) \in \operatorname{supp}(\mu)$ satisfies $\mu_X(x) > 0$ and $\mu_Y(y) > 0$, so $(x, \perp)$, $(\perp, y)$, and $(\perp, \perp)$ all belong to $H_\perp$. The path $(x, y) \sim (x, \perp) \sim (\perp, \perp)$ connects every point of $H_\perp$ to $(\perp, \perp)$. Thus $H_\perp$ has a single connected component.
+
+Denote the marginals of $\mu_\perp$ by $\mu_{\perp, X}$ and $\mu_{\perp, Y}$. They satisfy $\mu_{\perp, X}(x) = (1-\alpha)\mu_X(x)$ for $x \in X$ and $\mu_{\perp, X}(\perp) = \alpha$, with the same form for $\mu_{\perp, Y}$. Take real unit-norm mean-zero functions $g \in L^2_0(\mu_{\perp, X}; \mathbb{R})$ and $h \in L^2_0(\mu_{\perp, Y}; \mathbb{R})$. Put $g_0 := g|_X$, $h_0 := h|_Y$, $u := \sqrt{\alpha}\,g(\perp)$, and $v := \sqrt{\alpha}\,h(\perp)$.
+
+From $\mathbb{E}_{\mu_{\perp, X}}[g] = 0$ and $\mathbb{E}_{\mu_{\perp, X}}[g^2] = 1$, we obtain
+\[
+(1 - \alpha)\mathbb{E}_{\mu_X}[g_0] = -\alpha g(\perp) = -\sqrt{\alpha}\,u,
+\qquad
+(1 - \alpha)\mathbb{E}_{\mu_X}[g_0^2] = 1 - u^2,
+\]
+so the $\mu_X$-variance of $g_0$ is
+\[
+\operatorname{Var}_{\mu_X}(g_0)
+= \mathbb{E}_{\mu_X}[g_0^2] - \bigl(\mathbb{E}_{\mu_X}[g_0]\bigr)^2
+= \frac{1 - u^2}{1 - \alpha} - \frac{\alpha u^2}{(1 - \alpha)^2}
+= \frac{1 - \alpha - u^2}{(1 - \alpha)^2}.
+\tag{6.11}
+\]
+Nonnegativity of the variance forces $u^2 \le 1 - \alpha$. Repeating the same calculation on $Y$ gives
+\[
+(1 - \alpha)\mathbb{E}_{\mu_Y}[h_0] = -\alpha h(\perp),
+\qquad
+\operatorname{Var}_{\mu_Y}(h_0) = \frac{1 - \alpha - v^2}{(1 - \alpha)^2},
+\]
+so $v^2 \le 1 - \alpha$ as well. We now expand $\mathbb{E}_{\mu_\perp}[g(X) h(Y)]$ and substitute the two mean identities. The boundary cross terms cancel out:
+\[
+\begin{aligned}
+\mathbb{E}_{\mu_\perp}[g(X) h(Y)]
+&= (1 - \alpha)^2 \mathbb{E}_\mu[g_0(X) h_0(Y)]
++ \alpha(1 - \alpha) g(\perp)\mathbb{E}_{\mu_Y}[h_0] \\
+&\quad + \alpha(1 - \alpha)\mathbb{E}_{\mu_X}[g_0]\,h(\perp)
++ \alpha^2 g(\perp) h(\perp) \\
+&= (1 - \alpha)^2\Bigl(\operatorname{Cov}_\mu(g_0, h_0) + \mathbb{E}_{\mu_X}[g_0]\mathbb{E}_{\mu_Y}[h_0]\Bigr)
+- \alpha^2 g(\perp) h(\perp) \\
+&= (1 - \alpha)^2 \operatorname{Cov}_\mu(g_0, h_0) + \alpha^2 g(\perp) h(\perp) - \alpha^2 g(\perp) h(\perp) \\
+&= (1 - \alpha)^2 \operatorname{Cov}_\mu(g_0, h_0).
+\end{aligned}
+\tag{6.12}
+\]
+Applying the definition of $\sigma_2^{\mathrm{full}}(\mu)$ to $g_0 - \mathbb{E}_{\mu_X}[g_0]$ and $h_0 - \mathbb{E}_{\mu_Y}[h_0]$, and substituting~(6.11), we find
+\[
+\begin{aligned}
+\bigl|\mathbb{E}_{\mu_\perp}[g(X) h(Y)]\bigr|
+&\le (1 - \alpha)^2 \sigma_2^{\mathrm{full}}(\mu)\sqrt{\operatorname{Var}_{\mu_X}(g_0)}\sqrt{\operatorname{Var}_{\mu_Y}(h_0)} \\
+&= \sigma_2^{\mathrm{full}}(\mu)\sqrt{1 - \alpha - u^2}\sqrt{1 - \alpha - v^2}
+\le (1 - \alpha)\,\sigma_2^{\mathrm{full}}(\mu).
+\end{aligned}
+\]
+Taking the supremum over unit-norm $g$ and $h$ shows that $\sigma_2(\mu_\perp) \le (1 - \alpha)\sigma_2^{\mathrm{full}}(\mu)$.
+
+For the reverse inequality, both sides vanish if $\sigma_2^{\mathrm{full}}(\mu) = 0$. Otherwise, pick any real unit-norm mean-zero $\tilde{g}_0 \in L^2_0(\mu_X; \mathbb{R})$ and $\tilde{h}_0 \in L^2_0(\mu_Y; \mathbb{R})$, and define
+\[
+g(\perp) = h(\perp) = 0, \qquad g|_X = (1-\alpha)^{-1/2}\tilde{g}_0, \qquad h|_Y = (1-\alpha)^{-1/2}\tilde{h}_0.
+\]
+Then $g \in L^2_0(\mu_{\perp,X}; \mathbb{R})$ and $h \in L^2_0(\mu_{\perp,Y}; \mathbb{R})$ both have unit norm and satisfy
+\[
+\mathbb{E}_{\mu_\perp}[g h]
+= (1 - \alpha)\,\mathbb{E}_\mu[\tilde{g}_0\tilde{h}_0].
+\]
+Taking the supremum over all such pairs $(\tilde{g}_0, \tilde{h}_0)$ gives the matching lower bound $\sigma_2(\mu_\perp) \ge (1 - \alpha)\sigma_2^{\mathrm{full}}(\mu)$. This proves~(6.9).
+
+For~(2), fix a commuting-operator strategy $(\mathcal{H}, \psi, \{M_{x,a}\}_{x \in X}, \{N_{y,b}\}_{y \in Y})$ for $G$ with payoff $p$. Choose arbitrary answers $a_0 \in A$ and $b_0 \in B$, and extend the measurements to $X_\perp$ and $Y_\perp$ by setting
+\[
+\begin{aligned}
+M_{\perp, a_0} &:= I_{\mathcal{H}}, &
+M_{\perp, a} &:= 0 \quad (a \neq a_0), \\
+N_{\perp, b_0} &:= I_{\mathcal{H}}, &
+N_{\perp, b} &:= 0 \quad (b \neq b_0).
+\end{aligned}
+\]
+Every $M_{x,a}$ still commutes with every $N_{y,b}$. On the anchor event $\{X = \perp \text{ or } Y = \perp\}$, which has probability $1 - (1-\alpha)^2$, the payoff is $V_\perp = 1$. The total payoff in $G_\perp$ is therefore
+\[
+(1-\alpha)^2 p + \bigl(1 - (1-\alpha)^2\bigr) \;=\; 1 - (1-\alpha)^2(1 - p).
+\]
+Taking the supremum over strategies for $G$ gives $\omega_{\mathrm{qc}}(G_\perp) \ge 1 - (1-\alpha)^2(1 - \omega_{\mathrm{qc}}(G))$.
+
+For the reverse bound, let $(\mathcal{H}, \psi, \{M_{x,a}\}_{x \in X_\perp}, \{N_{y,b}\}_{y \in Y_\perp})$ be any commuting-operator strategy for $G_\perp$. Restricting the POVMs to $X$ and $Y$ gives a valid commuting-operator strategy for $G$, so the expected payoff conditioned on $(X, Y) \in X \times Y$ is at most $\omega_{\mathrm{qc}}(G)$. Since $V_\perp \le 1$ on the anchor event of mass $1 - (1-\alpha)^2$, the total payoff in $G_\perp$ is at most
+\[
+(1 - \alpha)^2 \omega_{\mathrm{qc}}(G) + \bigl(1 - (1 - \alpha)^2\bigr)
+= 1 - (1 - \alpha)^2\bigl(1 - \omega_{\mathrm{qc}}(G)\bigr).
+\]
+Taking the supremum over all strategies for $G_\perp$ completes the proof of~(6.10).
+\end{proof}
+
+
+\section{Proofs of Theorems 1.3 and 1.4}
+\label{app:amplification-extensions}
+
+\begin{proof}[Proof of Theorem 1.3]
+Here $G = (X, Y, A, B, \mu, V)$ is a finite two-player one-round Boolean game with $d := |A||B|$. We fix thresholds $0 \le s < c \le 1$ and we set
+\[
+\Delta := c - s > 0,
+\qquad
+t := \frac{c + s}{2}.
+\]
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+\item \emph{(Unanchored fixed-game amplification.)} Here $\Gamma_k$ is the $k$-fold threshold game that draws $k$ independent question pairs from $\mu$ and accepts whenever $W_k \ge \lceil t k \rceil$.
+
+Suppose first that $\omega_{\mathrm{qc}}(G) \ge c$. We pick a commuting-operator strategy $(\mathcal{H}, \psi, \{M_{x,a}\}, \{N_{y,b}\})$ for $G$ whose success probability is $p > c - \Delta/4 = t + \Delta/4$, and we pass to its $k$-fold Hilbert-space tensor power
+\[
+\Bigl(\mathcal{H}^{\otimes k},\; \psi^{\otimes k},\;
+\Bigl\{\bigotimes_{i=1}^k M_{x_i, a_i}\Bigr\},\;
+\Bigl\{\bigotimes_{i=1}^k N_{y_i, b_i}\Bigr\}\Bigr).
+\]
+These product operators satisfy $[\bigotimes_i M_{x_i, a_i}, \bigotimes_i N_{y_i, b_i}] = 0$, hence they form a valid commuting-operator strategy for $\Gamma_k$ whose coordinate wins $I_1, \dots, I_k$ are independent $\operatorname{Bernoulli}(p)$ random variables. Since $W_k$ is an integer, the events $\{W_k < \lceil t k \rceil\}$ and $\{W_k < t k\}$ coincide. By Hoeffding's inequality \cite{Hoe63} we bound the rejection probability by
+\[
+\Pr\bigl[W_k < \lceil t k \rceil\bigr]
+= \Pr\bigl[W_k < t k\bigr]
+\le \exp\bigl(-2(p - t)^2 k\bigr)
+\le \exp\!\left(-\frac{\Delta^2 k}{8}\right),
+\]
+and we conclude that $\omega_{\mathrm{qc}}(\Gamma_k) \ge 1 - \exp(-\Delta^2 k / 8)$.
+
+Suppose now that $\omega_{\mathrm{qc}}(G) \le s$. We write $v := \omega_{\mathrm{qc}}(G) \le s$ and we set $\delta := t - v$. Since $t < 1$, we have $\Delta/2 \le \delta < 1 - v$. From~(6.7) of Theorem~1.1 at threshold $\lceil (v + \delta) k \rceil = \lceil t k \rceil$, taking the supremum over all commuting-operator strategies, we obtain
+\[
+\omega_{\mathrm{qc}}(\Gamma_k) \le \exp\!\left(-\frac{(\Delta/2)^3 k}{128\bigl(1 + 8\kappa_\mu^{\mathrm{spec}}\bigr)(1 + \log d)}\right) = \exp\!\left(-\frac{\Delta^3 k}{1024\bigl(1 + 8\kappa_\mu^{\mathrm{spec}}\bigr)(1 + \log d)}\right).
+  \tag{7.1}
+\]
+
+\item \emph{(Distribution-independent polynomial-time amplification for $\mathsf{MIP}^{\mathrm{co}}$.)} Here $G_{1/2}$ is the $\alpha$-anchored game with $\alpha = 1/2$. We define the anchored threshold game $\Gamma_{k, 1/2}$ by running $k$ independent parallel copies of $G_{1/2}$ and accepting when $W_k \ge \lceil t_\perp k \rceil$, where
+\[
+c_\perp := 1 - \frac{1 - c}{4},
+  \qquad
+  s_\perp := 1 - \frac{1 - s}{4},
+  \qquad
+  t_\perp := \frac{c_\perp + s_\perp}{2} = 1 - \frac{2 - c - s}{8}.
+\]
+By Lemma~6.4(2) both thresholds shift affinely with exact gap $\Delta_\perp := c_\perp - s_\perp = \Delta / 4$.
+
+When $\omega_{\mathrm{qc}}(G) \ge c$, by~(6.10) we have $\omega_{\mathrm{qc}}(G_{1/2}) \ge c_\perp$. We pick a commuting-operator strategy for $G_{1/2}$ with success probability $p > c_\perp - \Delta_\perp/4 = t_\perp + \Delta/16$ and take its $k$-fold tensor power, which gives independent $\operatorname{Bernoulli}(p)$ wins. By Hoeffding's inequality \cite{Hoe63} we then obtain
+\[
+\omega_{\mathrm{qc}}(\Gamma_{k, 1/2}) \ge 1 - \exp\!\left(-2(\Delta/16)^2 k\right) = 1 - \exp\!\left(-\frac{\Delta^2 k}{128}\right).
+  \tag{7.2}
+\]
+
+When $\omega_{\mathrm{qc}}(G) \le s$, by~(6.10) we have $v_\perp := \omega_{\mathrm{qc}}(G_{1/2}) \le s_\perp$. Here we set $\delta_\perp := t_\perp - v_\perp \ge \Delta_\perp / 2 = \Delta / 8$, and $\delta_\perp < 1 - v_\perp$ since $t_\perp < 1$. At $\alpha = 1/2$ we have $\alpha/(\alpha + 16) = 1/33$ and $128 \cdot 33 = 4224$, hence from Theorem~1.1 and equation~(6.14) of Lemma~6.4(1) we derive
+\[
+\omega_{\mathrm{qc}}(\Gamma_{k, 1/2}) \le \exp\!\left(-\frac{(\Delta/8)^3 k}{4224(1 + \log d)}\right) = \exp\!\left(-\frac{\Delta^3 k}{2162688(1 + \log d)}\right).
+  \tag{7.3}
+\]
+
+Next we consider a randomized verifier that uses private acceptance coins in each round, where $V(x, y, a, b) \in [0, 1]$ is the conditional acceptance probability given questions and answers. The provers see only their questions. Hence the unused private coins across repetitions are conditionally independent given $(X, Y, A, B)$, and when we draw independent coins in each of the $k$ rounds we generate binary outcomes $I_i \sim \operatorname{Bernoulli}(V(X_i, Y_i, A_i, B_i))$ while never evaluating $V(x, y, a, b)$. From Hoeffding's inequality \cite[Theorem 2]{Hoe63} (via the centered log-MGF bound of Appendix~\ref{app:exposure-poincare}) we establish completeness, and from~(7.4) below applied to $G_{1/2}$, where $\kappa_{\mu_{1/2}}^{\mathrm{spec}} \le 4$, we establish soundness.
+\end{enumerate}
+
+Next we consider a polynomial-time two-prover one-round classical-message verifier family in $\mathsf{MIP}^{\mathrm{co}}(2, 1)\allowbreak[c(n), s(n)]$ on input length $n \ge 1$ where the thresholds are efficiently computable rationals with $c(n) - s(n) \ge 1/\operatorname{poly}(n)$. Here we write $L(n) = \operatorname{poly}(n)$ for a polynomial answer bit-length budget with $d(n) \le 2^{L(n)}$, such as full bit-string alphabets or $L(n) = \lceil \log_2 d(n) \rceil$. Each anchored copy needs only one fair coin flip per player, and $t_\perp(n)$ is computable in rational arithmetic.
+
+We pick the repetition count
+\[
+k(n) \;:=\; \bigl\lceil 2162688\,\Delta(n)^{-3}(1 + L(n))\, n \bigr\rceil \;=\; \operatorname{poly}(n),
+\]
+which avoids any irrational logarithm. Since $\ln 2 < 1$, we have
+\[
+1 + \log d(n) \le 1 + L(n)\ln 2 \le 1 + L(n),
+\qquad
+\exp(-n) < 2^{-n}.
+\]
+From~(7.2) and~(7.3) we deduce that both the completeness error and the commuting-operator soundness error are strictly below $2^{-n}$, while the amplified verifier still uses two provers, one round, and classical messages.
+\end{proof}
+
+\begin{proof}[Proof of Theorem 1.4]
+
+\emph{(a) Countable question sets with uniform spectral gap.} Suppose $G = (X, Y, A, B, \allowbreak \mu, V)$ has countable question sets $X, Y$, finite answer sets $A, B$ with $d := |A||B|$, Boolean predicate $V \in \{0, 1\}$, and value $v := \omega_{\mathrm{qc}}(G) < 1$. We assume the uniform spectral gap
+\[
+\sup_{j : |H_j| > 1} \sigma_2(\mu_j) < 1,
+\]
+so that $\kappa_\mu^{\mathrm{spec}}$ is finite.
+
+All the tools in Sections~2--5 are already valid when $X$ and $Y$ are countable. Using Lemma~2.1 we isolate a separable cyclic reducing subspace $\mathcal{H}_0$, and using Lemma~2.2 we glue the countably many component games $G_j$ via von Neumann's pointed infinite tensor product $\bigotimes_{j \in \mathcal{J}} (\mathcal{H}_j, \psi_j)$ to deduce that
+\[
+\sum_j \lambda_j \omega_{\mathrm{qc}}(G_j) \le \omega_{\mathrm{qc}}(G).
+\]
+None of the remaining analytic steps needs finiteness of $X$ or $Y$. In Lemma~3.1 countable convex combinations are already allowed in the resolvent operator-Jensen bound, by Lemma~4.1 we have the countable-transcript exposure bounds~(5.7)--(5.8), and we apply Lemma~5.1 on each countable component $(H_j, \mu_j)$. Combining those bounds with the centered log-MGF drift estimate on $\mathcal{J}^m$, we run Proposition~5.3 and deduce~(5.5) on $\ell^2(\mathcal{I}_+) \otimes \widetilde{\mathcal{H}}$. Since Proposition~6.3 depends only on the joint law of $(I_1, \dots, I_k)$ and the finite answer size $d = |A||B|$, we repeat the proof of Theorem~1.1 and recover~(6.7) and~(6.8) for all $k \ge 1$, all $0 < \delta < 1 - v$, and every commuting-operator strategy.
+
+\emph{(b) Bounded real payoffs $V : X \times Y \times A \times B \to [0, 1]$.} Here $G = (X, Y, A, B, \mu, V)$ has finite or countable question sets, finite answer sets with $d = |A||B|$, payoff $V \in [0, 1]$, value $v := \omega_{\mathrm{qc}}(G) < 1$, and $\kappa_\mu^{\mathrm{spec}} < \infty$. We fix $k \ge 1$, $0 < \delta < 1 - v$, and a commuting-operator strategy $\mathcal{S}$ for $G^{\otimes k}$, and we define the total payoff and upper-tail probability
+\[
+S_k := \sum_{i=1}^k V(X_i, Y_i, A_i, B_i),
+\qquad
+q := \Pr_{\mathcal{S}}\bigl[S_k \ge (v + \delta) k\bigr].
+\]
+When $q = 0$ the bound~(7.5) is trivial, so we may assume $q > 0$.
+
+Now we adjoin auxiliary binary indicators $I_1, \dots, I_k \in \{0, 1\}$ that are conditionally independent given the classical transcript $(X, Y, A, B)$, and we set $W_k := \sum_{i=1}^k I_i$. For any proper tested set $C \subsetneq [k]$ and event $E_C := \{I_j = 1 \text{ for all } j \in C\}$, a tested transcript $r = (r_0, \alpha, \gamma)$ has conditional acceptance weight $\theta(r) \in [0, 1]$, where
+\[
+\Pr(I_i = 1 \mid X, Y, A, B) = V(X_i, Y_i, A_i, B_i),
+\qquad
+\theta(r) := \prod_{j \in C} V(x_j, y_j, \alpha_j, \gamma_j).
+\]
+In the spectral-measure potential lower bound of Lemma~4.1, the weight $\theta$ enters only through
+\[
+\theta\,h_0(h) = -\theta h \log h \le -\theta h \log h - \theta h \log \theta = h_0(\theta h),
+\qquad \theta \in [0, 1],\; h \in [0, 1],
+\]
+which holds since $-\log \theta \ge 0$ for $\theta \in (0, 1]$ and both sides are $0$ at $\theta = 0$. Every other identity in Sections~3--5 is still valid for $\theta \in [0, 1]$ and $0 \preceq W_{i,r,z} \preceq I$, so Proposition~5.3 applies to $(I_1, \dots, I_k)$.
+
+Since the laws of $(I_1, \dots, I_M)$ factor across independent tensor-power blocks, we apply Proposition~6.3 to these randomized indicators. For every $0 < \delta' < 1 - v$ and every integer $M \ge 1$ we obtain
+\[
+\Pr\bigl[W_M \ge \lceil (v + \delta') M \rceil\bigr] \le \exp\!\bigl(-c_{\mathrm{th}}(\delta') M\bigr),
+\qquad
+c_{\mathrm{th}}(\delta') := \frac{(\delta')^3}{128\bigl(1 + 8\kappa_\mu^{\mathrm{spec}}\bigr)(1 + \log d)}.
+\tag{7.4}
+\]
+
+Now we fix $\eta \in (0, 1)$ and set $\delta' := (1 - \eta)\delta \in (0, 1 - v)$. For any $N \ge 1$, the $N$-fold Hilbert-space tensor power $\mathcal{S}^{\otimes N}$ is a valid commuting-operator strategy for $G^{\otimes(Nk)}$ by Lemma~2.3. Its total payoff $S_{Nk} = \sum_{t=1}^N S_k^{(t)}$ sums $N$ independent copies of $S_k$, so we have
+\[
+\Pr_{\mathcal{S}^{\otimes N}}\bigl[S_{Nk} \ge (v + \delta) Nk\bigr]
+\ge \Pr_{\mathcal{S}^{\otimes N}}\bigl[\forall t \in [N],\; S_k^{(t)} \ge (v + \delta) k\bigr] = q^N > 0.
+\]
+
+Here we take any integer $N > 2 / (\eta\delta k)$. Since $1 < \frac{1}{2}\eta\delta Nk$ and $\delta' = (1 - \eta)\delta$, the rounded threshold satisfies
+\[
+\lceil (v + \delta') Nk \rceil
+< (v + \delta') Nk + 1
+< \bigl(v + \delta - \tfrac{1}{2}\eta\delta\bigr) Nk.
+\]
+Next we condition on any transcript $(X, Y, A, B)$ with $S_{Nk} \ge (v + \delta) Nk$. The randomized win count $W_{Nk} = \sum_{i=1}^{Nk} I_i$ is a sum of $Nk$ independent $\{0, 1\}$-valued variables whose conditional mean is $S_{Nk} \ge (v + \delta) Nk$. By Hoeffding's inequality \cite[Theorem 2]{Hoe63} (or equivalently the centered log-MGF bound of Appendix~\ref{app:exposure-poincare} on $1 - I_i \in [0, 1]$), we obtain
+\[
+\Pr\bigl[W_{Nk} \ge \lceil (v + \delta') Nk \rceil \;\big|\; S_{Nk} \ge (v + \delta) Nk\bigr]
+\ge 1 - \exp\!\left(-2\Bigl(\frac{\eta\delta}{2}\Bigr)^2 Nk\right)
+= 1 - \exp\!\left(-\frac{1}{2}\eta^2\delta^2 Nk\right).
+\]
+By multiplying both sides by $\Pr[S_{Nk} \ge (v + \delta) Nk] \ge q^N$ and applying~(7.4) with $M = Nk$, we get for every $N > 2/(\eta\delta k)$
+\[
+q^N \le \Bigl(1 - \exp\!\bigl(-\tfrac{1}{2}\eta^2\delta^2 Nk\bigr)\Bigr)^{-1} \exp\!\bigl(-c_{\mathrm{th}}((1 - \eta)\delta) Nk\bigr).
+\]
+Then we take $N$-th roots and send $N \to \infty$. The prefactor tends to $1$, so $q \le \exp(-c_{\mathrm{th}}((1 - \eta)\delta) k)$. As $\eta \downarrow 0^+$, by continuity of $c_{\mathrm{th}}$ we deduce
+\[
+\Pr_{\mathcal{S}}\Bigl[\sum_{i=1}^k V(X_i, Y_i, A_i, B_i) \ge (v + \delta) k\Bigr]
+\le \exp\!\left(-\frac{\delta^3 k}{128\bigl(1 + 8\kappa_\mu^{\mathrm{spec}}\bigr)(1 + \log d)}\right)
+\tag{7.5}
+\]
+for every $k \ge 1$, with the same constant for the unrounded real-payoff threshold.
+
+\emph{(c) Exact sharpness.} Part~(3) of Theorem~1.4 (finite-component attainment, countable-component supremum sharpness, and the absence of any finite Poincar\'e constant when $\sigma_2 = 1$) was already proved in Proposition~5.2(2).
+\end{proof}
+
+
+\section*{Acknowledgments}
+
+This work was done overwhelmingly by AI models, steered by the author, variously using Anthropic's Claude, OpenAI's ChatGPT and Google's Gemini. The author stands behind every result and claim in this paper and assumes full responsibility for its correctness.
+
+\begingroup
+\raggedright
+\begin{thebibliography}{JNVWY20}
+
+\bibitem[BVY22]{BVY22}
+M.~Bavarian, T.~Vidick, and H.~Yuen, \emph{Anchored parallel repetition for nonlocal games}, SIAM J.\ Comput.\ \textbf{51} (2022), no.~2, 214--253, \url{https://arxiv.org/abs/1509.07466}
+
+\bibitem[CS15]{CS15}
+A.~Chailloux and G.~Scarpa, \emph{Parallel repetition of free entangled games: Simplification and improvements}, preprint (2015), \url{https://arxiv.org/abs/1410.4397}
+
+\bibitem[CSUU08]{CSUU08}
+R.~Cleve, W.~Slofstra, F.~Unger, and S.~Upadhyay, \emph{Perfect parallel repetition theorem for quantum XOR proof systems}, Comput.\ Complexity \textbf{17} (2008), no.~2, 282--299, \url{https://arxiv.org/abs/quant-ph/0608146}
+
+\bibitem[DHVY17]{DHVY17}
+I.~Dinur, P.~Harsha, R.~Venkat, and H.~Yuen, \emph{Multiplayer parallel repetition for expanding games}, preprint (2017), \url{https://arxiv.org/abs/1610.08349}
+
+\bibitem[DSV15]{DSV15}
+I.~Dinur, D.~Steurer, and T.~Vidick, \emph{A parallel repetition theorem for entangled projection games}, Comput.\ Complexity \textbf{24} (2015), no.~2, 201--254, \url{https://arxiv.org/abs/1310.4113}
+
+\bibitem[Dou66]{Dou66}
+R.~G. Douglas, \emph{On majorization, factorization, and range inclusion of operators on Hilbert space}, Proc.\ Amer.\ Math.\ Soc.\ \textbf{17} (1966), no.~2, 413--415, \url{https://doi.org/10.1090/S0002-9939-1966-0203464-1}
+
+\bibitem[Hoe63]{Hoe63}
+W.~Hoeffding, \emph{Probability inequalities for sums of bounded random variables}, J.\ Amer.\ Statist.\ Assoc.\ \textbf{58} (1963), no.~301, 13--30, \url{https://doi.org/10.1080/01621459.1963.10500830}
+
+\bibitem[Hol09]{Hol09}
+T.~Holenstein, \emph{Parallel repetition: Simplifications and the no-signaling case}, Theory of Computing \textbf{5} (2009), no.~8, 141--172, \url{https://arxiv.org/abs/cs/0607139}
+
+\bibitem[Jai26]{Jai26}
+R.~Jain, \emph{Parallel repetition for entangled games via conditional relative entropy}, preprint (October 15, 2026), \url{https://arxiv.org/abs/2610.21410}
+
+\bibitem[JPY14]{JPY14}
+R.~Jain, A.~Pereszl\'enyi, and P.~Yao, \emph{A parallel repetition theorem for entangled two-player one-round games under product distributions}, Proc.\ 29th IEEE CCC (2014), \url{https://arxiv.org/abs/1311.6309}
+
+\bibitem[JNVWY20]{JNVWY20}
+Z.~Ji, A.~Natarajan, T.~Vidick, J.~Wright, and H.~Yuen, \emph{$\mathrm{MIP}^* = \mathrm{RE}$}, preprint (2020; revised October 2026), \url{https://arxiv.org/abs/2001.04383}
+
+\bibitem[KRT10]{KRT10}
+J.~Kempe, O.~Regev, and B.~Toner, \emph{Unique games with entangled provers are easy}, SIAM J.\ Comput.\ \textbf{39} (2010), no.~7, 3207--3229, \url{https://arxiv.org/abs/0710.0655}
+
+\bibitem[Kim14]{Kim14}
+I.~H. Kim, \emph{Modulus of convexity for operator convex functions}, J.\ Math.\ Phys.\ \textbf{55} (2014), no.~8, 082201, \url{https://arxiv.org/abs/1310.0746}
+
+\bibitem[Ope26a]{Ope26a}
+OpenAI, \emph{Ten advances in mathematics and theoretical computer science}, Chapter~6 (2026), \url{https://cdn.openai.com/pdf/ten-proofs-oai.pdf}
+
+\bibitem[Ope26b]{Ope26b}
+OpenAI, \emph{Threshold parallel repetition for finite-dimensional entangled games}, preprint (September 25, 2026), \url{https://github.com/openai/math/blob/0a7d702b/preprints/Threshold-parallel-repetition-for-finite-dimensional-entangled-games-September-25-2026/paper.pdf}
+
+\bibitem[Pet07]{Pet07}
+D.~Petz, \emph{Bregman divergence as relative operator entropy}, Acta Math.\ Hungar.\ \textbf{116} (2007), no.~1--2, 127--131, \url{https://doi.org/10.1007/s10474-007-6014-9}
+
+\bibitem[Rao11]{Rao11}
+A.~Rao, \emph{Parallel repetition in projection games and a concentration bound}, SIAM J.\ Comput.\ \textbf{40} (2011), no.~6, 1871--1891, \url{https://doi.org/10.1137/080734042}
+
+\bibitem[Raz98]{Raz98}
+R.~Raz, \emph{A parallel repetition theorem}, SIAM J.\ Comput.\ \textbf{27} (1998), no.~3, 763--803, \url{https://doi.org/10.1137/S0097539795280895}
+
+\bibitem[Ren59]{Ren59}
+A.~R\'enyi, \emph{On measures of dependence}, Acta Math.\ Acad.\ Sci.\ Hungar.\ \textbf{10} (1959), 441--451, \url{https://doi.org/10.1007/BF02024507}
+
+\bibitem[San26]{San26}
+H.~Sandhu, \emph{Quadratic repetition for commuting projection games and noisy quantum communication}, preprint (November 2026), \url{https://zenodo.org/records/24019089}
+
+\bibitem[Son26]{Son26}
+Z.~Song, \emph{Parallel repetition for entangled games with gap exponent three}, ECCC TR26-199 (September 20, 2026), \url{https://eccc.weizmann.ac.il/report/2026/199/}
+
+\bibitem[vN39]{vN39}
+J.~von Neumann, \emph{On infinite direct products}, Compositio Math.\ \textbf{6} (1939), 1--77
+
+\bibitem[WP26]{WP26}
+P.~Wu and Q.~Peng, \emph{Commuting-operator gluing and exponential parallel repetition for affine-hull-inconsistent and ternary Latin games}, preprint (December 11, 2026), \url{https://zenodo.org/records/25057228}
+
+\bibitem[Yue16]{Yue16}
+H.~Yuen, \emph{A parallel repetition theorem for all entangled games}, Proc.\ 43rd ICALP (2016), 77:1--77:13, \url{https://arxiv.org/abs/1604.04340}
+
+\end{thebibliography}
+\endgroup
+
+\end{document}

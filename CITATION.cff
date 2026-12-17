@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use the Lean 4 companion in this repository, please cite the accompanying manuscript below."
+title: "Cubic Threshold Concentration Breaks the Fifth-Power Barrier in Commuting-Operator Parallel Repetition (Lean 4 Companion)"
+type: software
+authors:
+  - family-names: "Goel"
+    given-names: "Dave"
+    orcid: "https://orcid.org/0009-0008-7568-1943"
+version: "1.16"
+date-released: "2026-12-16"
+repository-code: "https://github.com/david44hello/paper_commuting-operator-parallel-repetition"
+license: "Apache-2.0"
+preferred-citation:
+  type: article
+  title: "Cubic Threshold Concentration Breaks the Fifth-Power Barrier in Commuting-Operator Parallel Repetition"
+  authors:
+    - family-names: "Goel"
+      given-names: "Dave"
+      orcid: "https://orcid.org/0009-0008-7568-1943"
+  year: 2026
