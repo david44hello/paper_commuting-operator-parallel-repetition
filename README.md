@@ -1,11 +1,11 @@
 # Cubic Threshold Concentration Breaks the Fifth-Power Barrier in Commuting-Operator Parallel Repetition
 
-**Author:** Dave Goel ([ORCID 0009-0008-7568-1943](https://orcid.org/0009-0008-7568-1943))  
-**Release:** `v1.16` (December 16, 2026)  
-**Zenodo Concept DOI:** [10.5281/zenodo.25314932](https://doi.org/10.5281/zenodo.25314932)  
-**Hexagon:** [hexagon:2612.03250](https://hexagonmath.org/2612.03250)
-
-This repository contains the frozen manuscript (`v1.16`), public LaTeX source with figures, and Lean 4 formalization companion (`lean/` and `comparator/`) for *Cubic Threshold Concentration Breaks the Fifth-Power Barrier in Commuting-Operator Parallel Repetition*.
+**Author:** Dave Goel (ORCID: [0009-0008-7568-1943](https://orcid.org/0009-0008-7568-1943))  
+**Version:** v2  
+**Permanent record:** https://mathpreprints.org/CLNYR.YLKPP  
+**Preprint (Zenodo, v2):** https://doi.org/10.5281/zenodo.25564528  
+**Zenodo (all versions):** https://doi.org/10.5281/zenodo.25314932  
+**Hexagon:** https://hexagonmath.org/2612.03250  
 
 ## Summary
 
@@ -13,24 +13,14 @@ We prove cubic threshold concentration for parallel repetition of every finite t
 
 ## Repository Contents
 
-| Path | Description |
-| --- | --- |
-| `paper/commuting_operator_parallel_repetition_v1.16.pdf` | Frozen `v1.16` manuscript PDF (37 pages; 19-page main body) |
-| `paper/commuting_operator_parallel_repetition.tex` | Public LaTeX source for `v1.16` |
-| `paper/figures/` | Standalone figure PDFs (`fig1_parrep_landscape.pdf`, `fig2_spectral_poincare_and_anchoring.pdf`) |
-| `lean/` | Pure-Mathlib Lean 4 (`v4.35.0`) formalization (`ParRep`, `21` unconditional `PROVED` + `8` conditional `PROVED GIVEN` = `29` mapped declarations, `0` custom axioms) |
-| `comparator/` | Sandboxed `lake comparator` challenge file and configuration (`nanoda 0.4.32`) |
-| `SHA256SUMS` | SHA-256 checksums for the manuscript, source, figures, repository metadata, and frozen statement digest |
+- `paper/commuting_operator_parallel_repetition_v2.pdf` — Frozen `v2` manuscript PDF (37 pages).
+- `paper/commuting_operator_parallel_repetition_v2.tex` — Public LaTeX source for `v2` (with `paper/figures/`).
+- `lean/`, `comparator/` — Pure-Mathlib Lean 4 companion and `lake comparator` challenge harness (pinned at tag [`v1.16`](https://github.com/david44hello/paper_commuting-operator-parallel-repetition/tree/v1.16/lean), Apache License 2.0).
+- Earlier release: tag [`v1.16`](https://github.com/david44hello/paper_commuting-operator-parallel-repetition/tree/v1.16).
 
-## Lean 4 Verification Scope
+## Lean 4 Verification
 
-- **Scope (`lean/` & `comparator/` — `21` unconditional `PROVED` + `8` conditional `PROVED GIVEN`, `0` custom axioms):** Theorems 1.1–1.3 are proved in Lean 4 as bounds for finite games with a Boolean predicate, taking as given the output of Section 4 (the purification, transport, and exposure bounds of Lemmas 3.2, 3.3, and 4.1), whose operator theory is not yet in Lean's library; the extensions in Theorem 1.4 to countable question sets and to payoffs in `[0, 1]` are not formalized. Checked with `lake comparator` using `nanoda 0.4.32`. From the Section 4 input, we derive the conditioning estimate of Proposition 5.3 in Lean and use it for the threshold and soundness bounds; the completeness bounds require no further assumptions.
-- **Crosswalk to frozen `v1.16`:**
-  1. All `21` theorem, lemma, proposition, and remark numbers, all `33` tagged equations, and all subsection numbers in `v1.16` match the Lean companion (`lean/CLAIM_MAP.tsv` line numbers reflect an earlier draft; all mathematical labels are unchanged).
-  2. In Section 5.1 (`sec5_1_hgr_mem_Icc`), `v1.16` writes `σ₂^full`; the Lean proof verifies `σ₂ ∈ [0, 1]` on every component distribution.
-  3. In Theorem 1.2(1), the Lean proof additionally establishes the explicit `κ` constants (`= 2` and `= 0`), which `v1.16` streamlines in the printed statement.
-
-See [`lean/README.md`](lean/README.md), [`lean/CLAIM_MAP.tsv`](lean/CLAIM_MAP.tsv), [`lean/WHAT_TO_READ.md`](lean/WHAT_TO_READ.md), and [`lean/AUDIT.md`](lean/AUDIT.md) for verification instructions and theorem-by-theorem mappings.
+Lean 4 source: https://github.com/david44hello/paper_commuting-operator-parallel-repetition/tree/v1.16/lean (checked with `lake comparator` using `nanoda` 0.4.32). 21 of 29 checked statements are proved unconditionally (component combination and tensor-power boosting in Lemmas 2.2 and 2.3, maximal-correlation bounds in Section 5.1, spectral inequalities in Lemma 5.1, strict spectral gap, attainment, and sharpness on finite components in Proposition 5.2 parts 1–2 and Theorem 1.4 part 3, the zero-value case of Theorem 1.1, marginal, sampling, transfer, and anchoring identities in Lemmas 6.1, 6.2, and 6.4 and Proposition 6.3, Hoeffding's inequality in Section 7.1, and completeness and round-count choice in Theorem 1.3), and 8 (Proposition 5.3, the threshold and all-wins bounds of Theorem 1.1, the free, anchored, and expander bounds of Theorem 1.2, and the soundness bounds of Theorem 1.3) are proved from the unformalized exposure-bound output of Section 4 from Lemmas 3.2 part 1, 3.3, Section 4.1, and Lemma 4.1 part 2 for Proposition 5.3, and the resulting conditioning bound of Proposition 5.3 for Theorems 1.1–1.3, passed as theorem inputs (not formalized in Lean, and not custom Lean axioms). Lemmas 2.1, 3.1–3.3, and 4.1, Proposition 5.2 part 3, Proposition 7.1, Remark 7.2, the finite-dimensional tensor-product value, countable question sets, non-Boolean payoffs, private verifier coins, verifier-family complexity readings, and the unconditional statements of Theorems 1.1–1.4 and Proposition 5.3 are not formalized as stated.
 
 ## How to Verify
 
